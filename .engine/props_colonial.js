@@ -447,9 +447,172 @@ function hazLuz(ctx, x, yTop, yBase, w, k) {
   ctx.restore();
 }
 
+// ---------------------------------------------------- piezas de la parte 4
+// bandera dominicana: cuartel azul/rojo con cruz blanca
+function bandera(ctx, x, y, s, t, opt = {}) {
+  const w = 300 * s, h = 200 * s;
+  const wave = (i) => Math.sin(t * 2.2 + i * 0.5) * 7 * s;
+  ctx.save(); ctx.translate(x - w / 2, y - h / 2);
+  // mastil
+  ctx.beginPath(); rr(ctx, -16 * s, -26 * s, 12 * s, h + 90 * s, 6 * s); fs(ctx, '#6b5433', 5 * s);
+  const quad = [['#2b3f8c', 0, 0], ['#c8372d', 1, 0], ['#c8372d', 0, 1], ['#2b3f8c', 1, 1]];
+  for (const [col, cx, cy] of quad) {
+    ctx.beginPath();
+    ctx.moveTo(cx * w / 2, cy * h / 2 + wave(cx * 2));
+    ctx.lineTo(cx * w / 2 + w / 2, cy * h / 2 + wave(cx * 2 + 1));
+    ctx.lineTo(cx * w / 2 + w / 2, cy * h / 2 + h / 2 + wave(cx * 2 + 1));
+    ctx.lineTo(cx * w / 2, cy * h / 2 + h / 2 + wave(cx * 2));
+    ctx.closePath(); fs(ctx, col, 0);
+  }
+  // cruz blanca
+  ctx.beginPath();
+  ctx.moveTo(0, h / 2 - 15 * s + wave(0)); ctx.lineTo(w, h / 2 - 15 * s + wave(2));
+  ctx.lineTo(w, h / 2 + 15 * s + wave(2)); ctx.lineTo(0, h / 2 + 15 * s + wave(0));
+  ctx.closePath(); fs(ctx, '#ffffff', 0);
+  ctx.beginPath(); rr(ctx, w / 2 - 15 * s, wave(1) - 2 * s, 30 * s, h + 4 * s, 0); fs(ctx, '#ffffff', 0);
+  // contorno
+  ctx.beginPath();
+  ctx.moveTo(0, wave(0)); ctx.lineTo(w, wave(2)); ctx.lineTo(w, h + wave(2)); ctx.lineTo(0, h + wave(0));
+  ctx.closePath(); ctx.lineWidth = 5 * s; ctx.strokeStyle = OUT; ctx.stroke();
+  ctx.restore();
+  if (opt.aguja) {
+    // aguja e hilo, para la escena de coserla
+    ctx.strokeStyle = '#e8e2d2'; ctx.lineWidth = 3.5 * s;
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.1, y + h * 0.1);
+    ctx.quadraticCurveTo(x + w * 0.34, y + h * 0.28, x + w * 0.52, y + h * 0.06);
+    ctx.stroke();
+  }
+}
+
+// barrilito de polvora con mecha
+function polvora(ctx, x, yBase, s, opt = {}) {
+  const w = 86 * s, h = 96 * s;
+  ctx.beginPath(); rr(ctx, x - w / 2, yBase - h, w, h, 16 * s); fs(ctx, opt.col || '#4e3a22', 5 * s);
+  ctx.strokeStyle = '#8a6a3c'; ctx.lineWidth = 6 * s;
+  for (const yy of [yBase - h * 0.72, yBase - h * 0.3]) {
+    ctx.beginPath(); ctx.moveTo(x - w / 2 + 3 * s, yy); ctx.lineTo(x + w / 2 - 3 * s, yy); ctx.stroke();
+  }
+  ctx.strokeStyle = OUT; ctx.lineWidth = 4 * s;
+  ctx.beginPath();
+  ctx.moveTo(x, yBase - h);
+  ctx.quadraticCurveTo(x + 18 * s, yBase - h - 26 * s, x + 4 * s, yBase - h - 42 * s);
+  ctx.stroke();
+}
+
+// reloj de pared con hora concreta
+function reloj(ctx, x, y, s, hh, mm) {
+  ell(ctx, x, y, 72 * s, 72 * s, '#efe6cd', 6 * s);
+  ell(ctx, x, y, 60 * s, 60 * s, '#f7f1e2', 0);
+  ctx.strokeStyle = OUT; ctx.lineWidth = 4 * s; ctx.lineCap = 'round';
+  for (let i = 0; i < 12; i++) {
+    const a = i * Math.PI / 6;
+    ctx.beginPath();
+    ctx.moveTo(x + Math.sin(a) * 52 * s, y - Math.cos(a) * 52 * s);
+    ctx.lineTo(x + Math.sin(a) * 44 * s, y - Math.cos(a) * 44 * s);
+    ctx.stroke();
+  }
+  const ah = (hh % 12 + mm / 60) * Math.PI / 6, am = mm * Math.PI / 30;
+  ctx.lineWidth = 7 * s;
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(ah) * 30 * s, y - Math.cos(ah) * 30 * s); ctx.stroke();
+  ctx.lineWidth = 5 * s;
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(am) * 44 * s, y - Math.cos(am) * 44 * s); ctx.stroke();
+  ell(ctx, x, y, 6 * s, 6 * s, OUT, 0);
+}
+
+// bocadillo de dialogo, con la punta hacia quien habla
+function bocadillo(ctx, x, y, w, lines, opt = {}) {
+  const sz = opt.size || 28;
+  const h = 40 + lines.length * (sz + 12);
+  ctx.beginPath(); rr(ctx, x - w / 2, y - h / 2, w, h, 22);
+  fs(ctx, opt.bg || '#f4f0ff', 5);
+  // punta
+  const px = opt.px == null ? x : opt.px;
+  ctx.beginPath();
+  ctx.moveTo(px - 18, y + h / 2 - 3);
+  ctx.lineTo(px + 2, y + h / 2 + 30);
+  ctx.lineTo(px + 20, y + h / 2 - 3);
+  ctx.closePath(); fs(ctx, opt.bg || '#f4f0ff', 5);
+  ctx.beginPath(); rr(ctx, x - w / 2 + 3, y - h / 2 + 3, w - 6, h - 8, 20); fs(ctx, opt.bg || '#f4f0ff', 0);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  lines.forEach((ln, i) => {
+    ctx.font = `700 ${sz}px Poppins`;
+    ctx.fillStyle = opt.fg || '#241a44';
+    ctx.fillText(ln, x, y - h / 2 + 28 + i * (sz + 12));
+  });
+}
+
+// documento con sello: sentencia, decreto
+function documento(ctx, x, y, s, opt = {}) {
+  const w = 230 * s, h = 300 * s;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(opt.rot || -0.04); ctx.translate(-x, -y);
+  ctx.beginPath(); rr(ctx, x - w / 2, y - h / 2, w, h, 10 * s); fs(ctx, '#efe6cd', 5 * s);
+  ctx.strokeStyle = 'rgba(60,46,30,0.45)'; ctx.lineWidth = 4 * s;
+  for (let i = 0; i < 7; i++) {
+    const yy = y - h / 2 + 46 * s + i * 24 * s;
+    const ww = (i % 3 === 2 ? 0.46 : 0.68) * w;
+    ctx.beginPath(); ctx.moveTo(x - w * 0.34, yy); ctx.lineTo(x - w * 0.34 + ww, yy); ctx.stroke();
+  }
+  if (opt.title) {
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `700 ${22 * s}px Poppins`; ctx.fillStyle = '#3a2d1c';
+    ctx.fillText(opt.title, x, y - h / 2 + 26 * s);
+  }
+  ell(ctx, x + w * 0.22, y + h * 0.32, 30 * s, 30 * s, '#c8372d', 5 * s);
+  ctx.restore();
+}
+
+// retrato masculino de epoca, para Pedro Santana
+function retratoHombre(ctx, x, y, s, opt = {}) {
+  const w = 230 * s, h = 270 * s;
+  ctx.beginPath(); rr(ctx, x - w / 2, y - h / 2, w, h, 12 * s); fs(ctx, opt.frame || '#8e7b55', 6);
+  ctx.beginPath(); rr(ctx, x - w / 2 + 14 * s, y - h / 2 + 14 * s, w - 28 * s, h - 28 * s, 8 * s);
+  fs(ctx, opt.bg || '#ded3bb', 5);
+  ctx.save();
+  ctx.beginPath(); rr(ctx, x - w / 2 + 14 * s, y - h / 2 + 14 * s, w - 28 * s, h - 28 * s, 8 * s); ctx.clip();
+  // casaca militar
+  ctx.beginPath();
+  ctx.moveTo(x - 76 * s, y + h / 2);
+  ctx.quadraticCurveTo(x - 68 * s, y + 22 * s, x, y + 16 * s);
+  ctx.quadraticCurveTo(x + 68 * s, y + 22 * s, x + 76 * s, y + h / 2);
+  ctx.closePath(); fs(ctx, '#2f3b63', 5);
+  for (const dy of [34, 56, 78]) ell(ctx, x, y + dy * s, 5 * s, 5 * s, '#d6b864', 0);
+  // cara
+  ctx.beginPath(); rr(ctx, x - 36 * s, y - 74 * s, 72 * s, 88 * s, 24 * s); fs(ctx, opt.skin || C.skin[1], 5);
+  ctx.beginPath(); rr(ctx, x - 40 * s, y - 84 * s, 80 * s, 30 * s, 14 * s); fs(ctx, '#2a2024', 0);
+  for (const sgn of [-1, 1]) {
+    ell(ctx, x + sgn * 13 * s, y - 38 * s, 9 * s, 10 * s, '#ffffff', 3.5);
+    ell(ctx, x + sgn * 13 * s, y - 38 * s, 4.4 * s, 5 * s, OUT, 0);
+  }
+  ctx.beginPath(); rr(ctx, x - 17 * s, y - 12 * s, 34 * s, 9 * s, 4 * s); fs(ctx, '#2a2024', 0);
+  ctx.restore();
+}
+
+// par de tarjetas enfrentadas: el trato
+function dosCartas(ctx, x, y, w, izq, der, opt = {}) {
+  const cw = (w - 40) / 2, h = opt.h || 210;
+  const draw = (cx, lines, col, tag) => {
+    ctx.beginPath(); rr(ctx, cx - cw / 2, y - h / 2, cw, h, 20);
+    fs(ctx, 'rgba(18,11,36,0.95)', 4);
+    ctx.beginPath(); rr(ctx, cx - cw / 2, y - h / 2, cw, 48, 20);
+    fs(ctx, col, 0);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '700 24px Poppins'; ctx.fillStyle = '#ffffff';
+    ctx.fillText(tag, cx, y - h / 2 + 25);
+    lines.forEach((ln, i) => {
+      ctx.font = `700 ${ln.size || 26}px Poppins`;
+      ctx.fillStyle = ln.col || '#ffffff';
+      ctx.fillText(ln.t, cx, y - h / 2 + 92 + i * 38);
+    });
+  };
+  draw(x - cw / 2 - 20, izq.lines, izq.col || '#4f7a46', izq.tag);
+  draw(x + cw / 2 + 20, der.lines, der.col || '#8c3a34', der.tag);
+}
+
 module.exports = {
   STONE, STONE2, STONE3, FLOOR, GOLD,
   nocheInterior, nocheCalle, diaCalido, boveda, sueloRejilla, adoquines,
   columna, puertaDoble, lapida, llama, lampara, fachadaPanteon, restaurante,
   casaColonial, farol, novia, dueno, retrato, tarjetaOpcion, hazLuz,
+  bandera, polvora, reloj, bocadillo, documento, retratoHombre, dosCartas,
 };

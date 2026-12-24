@@ -427,30 +427,144 @@ function panteonDeDia(ctx, t, lt, d) {
   P.vignette(ctx, W, H, 0.35);
 }
 
+
+// ------------------------------- A. las tres de la madrugada, bajando la verja
+function verjaTresMadrugada(ctx, t, lt, d) {
+  Q.nocheCalle(ctx, W, H);
+  Q.casaColonial(ctx, 96, G, 0.95, { h: 340 });
+  Q.restaurante(ctx, 392, G, 1.05, clamp(0.3 + lt / Math.max(d, 1) * 0.55, 0, 0.9));
+  Q.casaColonial(ctx, 676, G, 0.95, { h: 300, col: '#342863' });
+  Q.farol(ctx, 196, 470, 1.15, t, 1);
+  Q.adoquines(ctx, W, H, G);
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.06, 360, 640);
+  Q.dueno(ctx, { x: 392, y: G + 54, s: 1.08, mood: 'calm', pose: 'up', t });
+  ctx.restore();
+  Q.reloj(ctx, 606, 318, 1.0, 3, 0);
+  P.labelChip(ctx, 'LAS TRES DE LA MAÑANA', 300, 318, { size: 26, bg: 'rgba(28,16,48,0.92)' });
+  P.labelChip(ctx, 'CALLE LAS DAMAS', 360, 222, { size: 29, bg: 'rgba(40,26,74,0.95)', border: 'rgba(255,216,77,0.7)' });
+  P.fog(ctx, W, H, t, 0.14);
+  P.vignette(ctx, W, H, 0.5);
+}
+
+// ------------------------------------------- B. la ve de espaldas en la calle
+function laVeDeEspaldas(ctx, t, lt, d) {
+  Q.nocheCalle(ctx, W, H);
+  Q.casaColonial(ctx, 70, G, 0.92, { h: 350 });
+  Q.casaColonial(ctx, 290, G, 0.88, { h: 300, col: '#33275e' });
+  Q.casaColonial(ctx, 640, G, 0.95, { h: 340, col: '#392c69' });
+  Q.farol(ctx, 172, 486, 1.1, t, 1);
+  Q.adoquines(ctx, W, H, G);
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.1, 430, 600);
+  Q.novia(ctx, { x: 448, y: G + 6, s: 1.05, back: true, t });
+  Q.dueno(ctx, { x: 206, y: G + 70, s: 1.1, mood: 'shock', t });
+  ctx.restore();
+  P.labelChip(ctx, 'DE ESPALDAS, CON TRAJE DE NOVIA', 360, 232, { size: 25, bg: 'rgba(28,16,48,0.92)' });
+  P.fog(ctx, W, H, t, 0.17);
+  P.vignette(ctx, W, H, 0.52);
+}
+
+// ------------------------------------------------- C. la sigue calle abajo
+function laSigue(ctx, t, lt, d) {
+  Q.nocheCalle(ctx, W, H);
+  const scroll = ease(lt / Math.max(d, 1)) * 120;
+  ctx.save(); ctx.translate(-scroll, 0);
+  Q.casaColonial(ctx, 40, G, 0.9, { h: 320 });
+  Q.casaColonial(ctx, 240, G, 0.86, { h: 290, col: '#33275e' });
+  Q.casaColonial(ctx, 500, G, 0.9, { h: 330, col: '#392c69' });
+  Q.casaColonial(ctx, 740, G, 0.86, { h: 300 });
+  Q.farol(ctx, 140, 496, 1.05, t, 1);
+  Q.farol(ctx, 620, 510, 1.0, t, 0.9);
+  ctx.restore();
+  Q.adoquines(ctx, W, H, G);
+  Q.novia(ctx, { x: 452, y: G + 14, s: 0.88, back: true, t });
+  Q.dueno(ctx, { x: 258, y: G + 62, s: 1.0, mood: 'fear', pose: 'walk', t });
+  P.fog(ctx, W, H, t, 0.16);
+  P.vignette(ctx, W, H, 0.5);
+}
+
+// -------------------------------------- D. el tribunal militar la condena
+function tribunalCondena(ctx, t, lt, d) {
+  Q.nocheInterior(ctx, W, H);
+  ctx.save(); pushIn(ctx, lt, d, 1.12, 1.0, 360, 440);
+  Q.documento(ctx, 360, 440, 1.25, { title: 'SENTENCIA', rot: -0.05 });
+  ctx.restore();
+  P.labelChip(ctx, 'HECHO DOCUMENTADO', 360, 192, { size: 27, bg: 'rgba(46,96,62,0.95)', border: 'rgba(160,230,180,0.7)' });
+  P.labelChip(ctx, 'un tribunal militar la condena a muerte', 360, 694, { size: 23 });
+  P.labelChip(ctx, 'por conspirar contra el gobierno de Pedro Santana', 360, 748, { size: 20, bg: 'rgba(28,16,48,0.85)' });
+  P.vignette(ctx, W, H, 0.5);
+}
+
+// ------------------------------------------------- E. el trato de la noche
+function elTrato(ctx, t, lt, d) {
+  Q.nocheInterior(ctx, W, H);
+  Q.boveda(ctx, W, 430);
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.05, 360, 440);
+  Q.dosCartas(ctx, 360, 440, 640,
+    { tag: 'SI DELATA', lines: [{ t: 'destierro', size: 30 }, { t: 'salva la vida', size: 24, col: '#cfe6c8' }], col: '#4f7a46' },
+    { tag: 'SI CALLA', lines: [{ t: 'fusilamiento', size: 30 }, { t: 'al amanecer', size: 24, col: '#f0cfcc' }], col: '#8c3a34' });
+  ctx.restore();
+  P.labelChip(ctx, 'LE OFRECIERON UN TRATO', 360, 214, { size: 29, bg: 'rgba(40,26,74,0.95)', border: 'rgba(255,216,77,0.7)' });
+  P.labelChip(ctx, 'la noche antes del fusilamiento', 360, 694, { size: 23 });
+  P.vignette(ctx, W, H, 0.5);
+}
+
+// ------------------------------- F. el aniversario: la bandera que ella cosio
+function aniversario(ctx, t, lt, d) {
+  Q.nocheInterior(ctx, W, H);
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.06, 360, 400);
+  Q.bandera(ctx, 360, 390, 1.0, t);
+  ctx.restore();
+  P.dateCard(ctx, 360, 652, [
+    { t: '27 DE FEBRERO', size: 38 },
+    { t: 'un año justo desde', size: 26, col: '#e7dcff' },
+    { t: 'la independencia', size: 26, col: '#e7dcff' },
+  ], 500);
+  P.labelChip(ctx, 'HECHO DOCUMENTADO', 360, 186, { size: 27, bg: 'rgba(46,96,62,0.95)', border: 'rgba(160,230,180,0.7)' });
+  P.vignette(ctx, W, H, 0.45);
+}
+
+// -------------------------------- G. el parentesco: ella y su sobrino, 1844
+function parentesco(ctx, t, lt, d) {
+  Q.nocheInterior(ctx, W, H);
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.05, 360, 440);
+  Q.retrato(ctx, 212, 420, 1.0);
+  Q.retratoHombre(ctx, 512, 470, 0.88);
+  ctx.strokeStyle = 'rgba(255,216,77,0.8)'; ctx.lineWidth = 4; ctx.setLineDash([10, 8]);
+  ctx.beginPath(); ctx.moveTo(336, 440); ctx.lineTo(392, 460); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+  P.labelChip(ctx, 'su sobrino', 512, 636, { size: 22, bg: 'rgba(255,216,77,0.95)', fg: '#2a1f14' });
+  P.labelChip(ctx, 'Francisco del Rosario Sánchez', 360, 696, { size: 24 });
+  P.labelChip(ctx, 'fundador de la República Dominicana, 1844', 360, 750, { size: 21, bg: 'rgba(28,16,48,0.85)' });
+  P.vignette(ctx, W, H, 0.48);
+}
+
 // ------------------------------------------------------------- montaje
 const SHOTS = [
-  { a: 0.00,  b: 4.10,  f: gancho,          chip: null },
-  { a: 4.10,  b: 6.02,  f: puertaCierra,    chip: null },
-  { a: 6.02,  b: 8.30,  f: reglaViejos,     chip: null },
-  { a: 8.30,  b: 10.45, f: lodejanMirando,  chip: null },
-  { a: 10.45, b: 14.48, f: presentaDueno,   chip: null },
-  { a: 14.48, b: 19.36, f: calleLasDamas,   chip: null },
-  { a: 19.36, b: 21.52, f: fachadaNoche,    chip: null },
-  { a: 21.52, b: 26.28, f: ganoLaB,         chip: null },
-  { a: 26.28, b: 28.08, f: llamaBaja,       chip: null },
-  { a: 28.08, b: 30.30, f: empujaPuerta,    chip: null },
-  { a: 30.30, b: 32.62, f: senalaLapida,    chip: null },
-  { a: 32.62, b: 34.70, f: elNombre,        chip: null },
-  { a: 34.70, b: 38.90, f: esaMujerExistio, chip: null },
-  { a: 38.90, b: 42.95, f: anio1845,        chip: null },
-  { a: 42.95, b: 47.70, f: dijoQueNo,       chip: null },
-  { a: 47.70, b: 53.55, f: dosLapidas,      chip: null },
-  { a: 53.55, b: 57.52, f: nombrame,        chip: null },
-  { a: 57.52, b: 61.33, f: sePuertaAbre,    chip: null },
-  { a: 61.33, b: 63.74, f: leyendaVsDato,   chip: null },
-  { a: 63.74, b: 67.02, f: laProvincia,     chip: null },
-  { a: 67.02, b: 70.28, f: cambioDeNombre,  chip: null },
-  { a: 70.28, b: 99.00, f: panteonDeDia,    chip: null },
+  { a: 0.00,  b: 4.40,  f: gancho,             chip: null },
+  { a: 4.40,  b: 8.50,  f: puertaCierra,       chip: null },
+  { a: 8.50,  b: 13.18, f: presentaDueno,      chip: null },
+  { a: 13.18, b: 18.38, f: verjaTresMadrugada, chip: null },
+  { a: 18.38, b: 22.40, f: laVeDeEspaldas,     chip: null },
+  { a: 22.40, b: 26.60, f: laSigue,            chip: null },
+  { a: 26.60, b: 30.44, f: fachadaNoche,       chip: null },
+  { a: 30.44, b: 36.44, f: ganoLaB,            chip: null },
+  { a: 36.44, b: 38.80, f: llamaBaja,          chip: null },
+  { a: 38.80, b: 41.52, f: empujaPuerta,       chip: null },
+  { a: 41.52, b: 46.48, f: senalaLapida,       chip: null },
+  { a: 46.48, b: 48.64, f: elNombre,           chip: null },
+  { a: 48.64, b: 53.10, f: esaMujerExistio,    chip: null },
+  { a: 53.10, b: 57.68, f: parentesco,         chip: null },
+  { a: 57.68, b: 60.70, f: tribunalCondena,    chip: null },
+  { a: 60.70, b: 64.50, f: elTrato,            chip: null },
+  { a: 64.50, b: 70.92, f: dijoQueNo,          chip: null },
+  { a: 70.92, b: 74.80, f: anio1845,           chip: null },
+  { a: 74.80, b: 78.26, f: aniversario,        chip: null },
+  { a: 78.26, b: 81.48, f: nombrame,           chip: null },
+  { a: 81.48, b: 86.62, f: sePuertaAbre,       chip: null },
+  { a: 86.62, b: 90.94, f: leyendaVsDato,      chip: null },
+  { a: 90.94, b: 96.86, f: laProvincia,        chip: null },
+  { a: 96.86, b: 199.0, f: panteonDeDia,       chip: null },
 ];
 
 module.exports = { SHOTS, W, H, G };
