@@ -1,0 +1,11 @@
+*.npz
+__pycache__/
+fr/
+st/
+cl/
+*.raw
+*.wav
+*.mp3
+wm/
+*.bz2
+*.log
