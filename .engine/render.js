@@ -1,7 +1,7 @@
 'use strict';
 const { createCanvas, GlobalFonts } = require('@napi-rs/canvas');
 const fs0 = require('fs');
-const { SHOTS, W, H } = require('./escenas.js');
+const { SHOTS, W, H } = require(process.env.SCENES || './escenas.js');
 const A = require('./art.js');
 const P = require('./props.js');
 
