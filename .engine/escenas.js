@@ -539,6 +539,68 @@ function parentesco(ctx, t, lt, d) {
   P.vignette(ctx, W, H, 0.48);
 }
 
+
+// --------------------------------- H. cierre: las tres llamadas a la accion
+function filaLlamada(ctx, x, y, w, icono, titulo, sub, k) {
+  if (k <= 0.02) return;
+  ctx.save();
+  ctx.globalAlpha = k;
+  const dy = (1 - k) * 22;
+  const h = 104;
+  ctx.beginPath(); A.rr(ctx, x - w / 2, y - h / 2 + dy, w, h, 24);
+  A.fs(ctx, 'rgba(18,11,36,0.93)', 4);
+  // icono en su caja
+  const ix = x - w / 2 + 56, iy = y + dy;
+  ctx.beginPath(); A.rr(ctx, ix - 34, iy - 34, 68, 68, 20);
+  A.fs(ctx, '#6d33d6', 0);
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  if (icono === 'bocadillo') {
+    ctx.beginPath(); A.rr(ctx, ix - 20, iy - 18, 40, 28, 9); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ix - 7, iy + 10); ctx.lineTo(ix - 3, iy + 20); ctx.lineTo(ix + 6, iy + 10); ctx.stroke();
+  } else if (icono === 'flecha') {
+    ctx.beginPath(); ctx.moveTo(ix - 20, iy); ctx.lineTo(ix + 18, iy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ix + 4, iy - 14); ctx.lineTo(ix + 19, iy); ctx.lineTo(ix + 4, iy + 14); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.arc(ix, iy, 20, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ix - 11, iy); ctx.lineTo(ix + 11, iy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ix, iy - 11); ctx.lineTo(ix, iy + 11); ctx.stroke();
+  }
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.font = '700 32px Poppins'; ctx.fillStyle = '#ffd84d';
+  ctx.fillText(titulo, x - w / 2 + 108, y - 14 + dy);
+  ctx.font = '700 22px Poppins'; ctx.fillStyle = '#e7dcff';
+  ctx.fillText(sub, x - w / 2 + 108, y + 20 + dy);
+  ctx.textAlign = 'center';
+  ctx.restore();
+}
+
+function llamadas(ctx, t, lt, d) {
+  // el Panteón de día, en calido, como fondo del cierre
+  Q.diaCalido(ctx, W, H);
+  P.cloud(ctx, 140, 250, 0.9, 'rgba(255,255,255,0.8)');
+  P.cloud(ctx, 580, 318, 0.7, 'rgba(255,255,255,0.7)');
+  ctx.beginPath(); ctx.rect(0, G + 34, W, H - G - 34); A.fs(ctx, '#c3b393', 0);
+  ctx.strokeStyle = 'rgba(120,102,74,0.38)'; ctx.lineWidth = 3;
+  for (let i = 1; i < 7; i++) {
+    const yy = G + 34 + Math.pow(i / 7, 1.7) * (H - G - 34);
+    ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke();
+  }
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.05, 360, 640);
+  Q.fachadaPanteon(ctx, 360, G - 40, 1.24, { open: 1, col: '#8d7fb8', ped: '#9a8cc4', colCol: '#a294cd' });
+  Q.hazLuz(ctx, 360, G - 250, G - 40, 130, 0.35);
+  Q.llama(ctx, 634, G + 56, 0.9, t, 1);
+  ctx.restore();
+  // velo para que lean las tarjetas
+  ctx.fillStyle = 'rgba(22,14,44,0.62)'; ctx.fillRect(0, 0, W, H);
+  filaLlamada(ctx, 360, 300, 600, 'bocadillo', 'COMENTA', 'qué leyenda cuento ahora',
+    ease(clamp(lt / 0.5, 0, 1)));
+  filaLlamada(ctx, 360, 430, 600, 'flecha', 'MÁNDASELO', 'al que cruza la Zona de madrugada',
+    ease(clamp((lt - 2.3) / 0.5, 0, 1)));
+  filaLlamada(ctx, 360, 560, 600, 'mas', 'SÍGUEME', 'la próxima leyenda empieza pronto',
+    ease(clamp((lt - 5.4) / 0.5, 0, 1)));
+  P.vignette(ctx, W, H, 0.4);
+}
+
 // ------------------------------------------------------------- montaje
 const SHOTS = [
   { a: 0.00,  b: 4.18,  f: gancho,             chip: null },
@@ -546,25 +608,25 @@ const SHOTS = [
   { a: 8.22,  b: 12.91, f: presentaDueno,      chip: null },
   { a: 12.91, b: 18.08, f: verjaTresMadrugada, chip: null },
   { a: 18.08, b: 22.05, f: laVeDeEspaldas,     chip: null },
-  { a: 22.05, b: 26.20, f: laSigue,            chip: null },
-  { a: 26.20, b: 30.14, f: fachadaNoche,       chip: null },
-  { a: 30.14, b: 36.07, f: ganoLaB,            chip: null },
-  { a: 36.07, b: 38.50, f: llamaBaja,          chip: null },
-  { a: 38.50, b: 41.11, f: empujaPuerta,       chip: null },
-  { a: 41.11, b: 46.11, f: senalaLapida,       chip: null },
-  { a: 46.11, b: 48.27, f: elNombre,           chip: null },
-  { a: 48.27, b: 52.80, f: esaMujerExistio,    chip: null },
-  { a: 52.80, b: 57.29, f: parentesco,         chip: null },
-  { a: 57.29, b: 60.25, f: tribunalCondena,    chip: null },
-  { a: 60.25, b: 63.93, f: elTrato,            chip: null },
-  { a: 63.93, b: 70.29, f: dijoQueNo,          chip: null },
-  { a: 70.29, b: 74.20, f: anio1845,           chip: null },
-  { a: 74.20, b: 77.72, f: aniversario,        chip: null },
-  { a: 77.72, b: 80.68, f: nombrame,           chip: null },
-  { a: 80.68, b: 85.81, f: sePuertaAbre,       chip: null },
-  { a: 85.81, b: 90.13, f: leyendaVsDato,      chip: null },
-  { a: 90.13, b: 96.13, f: laProvincia,        chip: null },
-  { a: 96.13, b: 199.0, f: panteonDeDia,       chip: null },
+  { a: 22.05, b: 26.10, f: laSigue,            chip: null },
+  { a: 26.10, b: 30.14, f: fachadaNoche,       chip: null },
+  { a: 30.14, b: 33.78, f: ganoLaB,            chip: null },
+  { a: 33.78, b: 36.00, f: llamaBaja,          chip: null },
+  { a: 36.00, b: 38.82, f: empujaPuerta,       chip: null },
+  { a: 38.82, b: 43.82, f: senalaLapida,       chip: null },
+  { a: 43.82, b: 45.98, f: elNombre,           chip: null },
+  { a: 45.98, b: 50.50, f: esaMujerExistio,    chip: null },
+  { a: 50.50, b: 55.01, f: parentesco,         chip: null },
+  { a: 55.01, b: 57.97, f: tribunalCondena,    chip: null },
+  { a: 57.97, b: 61.65, f: elTrato,            chip: null },
+  { a: 61.65, b: 68.00, f: dijoQueNo,          chip: null },
+  { a: 68.00, b: 71.90, f: anio1845,           chip: null },
+  { a: 71.90, b: 75.44, f: aniversario,        chip: null },
+  { a: 75.44, b: 78.38, f: nombrame,           chip: null },
+  { a: 78.38, b: 80.65, f: sePuertaAbre,       chip: null },
+  { a: 80.65, b: 84.97, f: leyendaVsDato,      chip: null },
+  { a: 84.97, b: 90.97, f: laProvincia,        chip: null },
+  { a: 90.97, b: 199.0, f: llamadas,           chip: null },
 ];
 
 module.exports = { SHOTS, W, H, G };
