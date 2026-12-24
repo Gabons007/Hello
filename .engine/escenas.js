@@ -1,460 +1,456 @@
 'use strict';
+// La Novia de Las Damas — Parte 4 (final). Planos propios de esta parte.
 const A = require('./art.js');
 const P = require('./props.js');
-const { C, person, head } = A;
+const Q = require('./props_colonial.js');
+const { C, person } = A;
 
-const W = 720, H = 1280, G = 793;
+const W = 720, H = 1280, G = 793;   // G = linea de suelo (62% de la altura)
 const ease = (x) => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 function pushIn(ctx, lt, dur, from, to, cx, cy) {
-  const k = from + (to - from) * (lt / dur);
-  ctx.translate(cx == null ? W / 2 : cx, cy == null ? H * 0.46 : cy);
+  const k = from + (to - from) * ease(lt / Math.max(dur, 0.01));
+  ctx.translate(cx == null ? W / 2 : cx, cy == null ? H * 0.42 : cy);
   ctx.scale(k, k);
-  ctx.translate(-(cx == null ? W / 2 : cx), -(cy == null ? H * 0.46 : cy));
+  ctx.translate(-(cx == null ? W / 2 : cx), -(cy == null ? H * 0.42 : cy));
 }
 
-// 1 ---------------------------------------------------------------- gancho
-function playaRetirada(ctx, t, lt, d) {
-  P.sky(ctx, W, H, 'warm');
-  P.sun(ctx, 560, 210, 44, '#ffe3a0');
-  P.cloud(ctx, 160, 180, 1.0); P.cloud(ctx, 520, 300, 0.7);
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.10, 360, 620);
-  P.mountain(ctx, 110, 470, 420, 140, '#3f6e7d');
-  P.sea(ctx, W, 400, 492, t, { amp: 5 });
-  P.wetSeabed(ctx, W, 492, H, t);
-  P.rock(ctx, 92, 560, 1.0); P.rock(ctx, 640, 600, 1.3);
-  P.fish(ctx, 180, 650, 1.0); P.fish(ctx, 560, 700, 0.85, '#9fc27a');
-  P.boat(ctx, 585, 560, 0.7, t, { tilt: 0.35, col: '#4e8fb0' });
-  P.palm(ctx, 54, G + 20, 1.1, t);
-  person(ctx, { x: 330, y: G + 40, s: 1.34, skin: C.skin[1], shirt: '#e4e0d2', pants: '#4a6a86', mood: 'shock', hairStyle: 'curly', t });
-  ctx.restore();
-  P.fog(ctx, W, H, t, 0.09);
-  P.vignette(ctx, W, H, 0.38);
+// nave del Panteon: boveda, lapidas de pared, suelo
+function nave(ctx, t, opt = {}) {
+  Q.nocheInterior(ctx, W, H);
+  Q.boveda(ctx, W, 430);
+  Q.columna(ctx, 48, 150, G, 70);
+  Q.columna(ctx, 672, 150, G, 70);
+  const lam = opt.lam == null ? 1 : opt.lam;
+  Q.lampara(ctx, W / 2, 120, 1.0, t, lam);
+  Q.sueloRejilla(ctx, W, H, G, t);
+  if (opt.lapidas !== false) {
+    const ys = opt.lapY || 470;
+    Q.lapida(ctx, 180, ys, 150, 190);
+    Q.lapida(ctx, 360, ys, 150, 190);
+    Q.lapida(ctx, 540, ys, 150, 190);
+  }
 }
 
-// 2 -------------------------------------------------------------- respuesta
-function correr(ctx, t, lt, d) {
-  P.sky(ctx, W, H, 'warm');
-  P.cloud(ctx, 220, 160, 0.9);
-  const scroll = (lt * 70) % 400;
-  ctx.save(); pushIn(ctx, lt, d, 1.06, 1.0, 360, 640);
-  P.sea(ctx, W, 392, 470, t, { amp: 6 });
-  P.waveWall(ctx, W, 520, 120, t, { x0: -40 });
-  P.wetSeabed(ctx, W, 512, H, t);
-  for (let i = 0; i < 3; i++) P.palm(ctx, 680 - i * 330 + scroll, G + 10, 0.85, t, true);
-  person(ctx, { x: 318, y: G + 40, s: 1.32, skin: C.skin[1], shirt: '#e4e0d2', pants: '#4a6a86', mood: 'fear', hairStyle: 'curly', pose: 'run', t, flip: true });
-  ctx.restore();
-  P.labelChip(ctx, 'CORRER TIERRA ADENTRO', 360, 892, { size: 31, bg: 'rgba(28,16,48,0.9)' });
-  P.fog(ctx, W, H, t, 0.1);
-  P.vignette(ctx, W, H, 0.4);
-}
-
-// 3 -------------------------------------------------------- el mar que vuelve
-function olaVuelve(ctx, t, lt, d) {
-  P.sky(ctx, W, H, 'storm');
-  P.cloud(ctx, 200, 150, 0.9, 'rgba(210,214,230,0.6)');
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.09, 360, 600);
-  P.sea(ctx, W, 300, 380, t, { amp: 7 });
-  P.ground(ctx, W, H, 860, '#a99a72', '#7e7458');
-  P.waveWall(ctx, W, 880, 520, t);
-  // small boat for scale, tossed on the face of the wave
-  P.boat(ctx, 128, 600, 0.55, t, { tilt: -0.5, col: '#d8674f' });
-  ctx.restore();
-  // arrow: goes out, then comes back
-  const half = d / 2;
-  const out = ease(clamp(lt / half, 0, 1));
-  const back = ease(clamp((lt - half) / half, 0, 1));
+// ----------------------------------------------------------- 1. gancho
+function gancho(ctx, t, lt, d) {
+  Q.nocheInterior(ctx, W, H);
+  Q.boveda(ctx, W, 440);
+  Q.lampara(ctx, W / 2, 110, 1.0, t, 0.55);
+  Q.sueloRejilla(ctx, W, H, G, t);
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.08, 360, 560);
+  Q.novia(ctx, { x: 420, y: G - 10, s: 1.15, t });
+  // el dueno, de espaldas, mas cerca de camara
   ctx.save();
-  ctx.strokeStyle = C.yellow; ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  const ax = lt < half ? 190 + out * 300 : 490 - back * 300;
-  const dir = lt < half ? 1 : -1;
-  ctx.beginPath(); ctx.moveTo(lt < half ? 190 : 490, 896); ctx.lineTo(ax, 896); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(ax - dir * 28, 876); ctx.lineTo(ax, 896); ctx.lineTo(ax - dir * 28, 916); ctx.stroke();
+  Q.dueno(ctx, { x: 196, y: G + 46, s: 1.18, mood: 'fear', t });
   ctx.restore();
-  P.vignette(ctx, W, H, 0.44);
+  ctx.restore();
+  P.fog(ctx, W, H, t, 0.13);
+  P.vignette(ctx, W, H, 0.5);
 }
 
-// 4 ------------------------------------------------------------------ fecha
-function fecha(ctx, t, lt, d) {
-  P.sky(ctx, W, H, 'deep');
-  for (let i = 0; i < 60; i++) {
-    const x = (i * 211) % W, y = (i * 97) % 700;
-    ctx.fillStyle = `rgba(255,255,255,${0.2 + (i % 5) * 0.12})`;
-    ctx.beginPath(); ctx.arc(x, y, 1.6 + (i % 3) * 0.7, 0, 7); ctx.fill();
-  }
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.08, 360, 480);
-  P.sea(ctx, W, 300, 760, t, { amp: 4, light: '#1d5a74', deep: '#0e3850' });
-  P.hispaniola(ctx, 360, 470, 1.18);
-  const k = ease(clamp((lt - 0.5) / 0.9, 0, 1));
-  if (k > 0) { ctx.globalAlpha = k; P.pin(ctx, 318, 428, 1.25, t); ctx.globalAlpha = 1; }
-  ctx.restore();
-  if (lt > 1.1) {
-    const k2 = ease(clamp((lt - 1.1) / 0.6, 0, 1));
-    ctx.save(); ctx.globalAlpha = k2;
-    P.labelChip(ctx, 'COSTA NORTE · REPÚBLICA DOMINICANA', 360, 620, { size: 27 });
-    ctx.restore();
-  }
-  if (lt > 2.0) {
-    const k3 = ease(clamp((lt - 2.0) / 0.6, 0, 1));
-    ctx.save(); ctx.globalAlpha = k3;
-    ctx.translate(360, 790); ctx.scale(0.9 + k3 * 0.1, 0.9 + k3 * 0.1); ctx.translate(-360, -790);
-    P.dateCard(ctx, 360, 790, [{ t: '4 DE AGOSTO', size: 46 }, { t: 'DE 1946', size: 46, col: C.yellow }], 400);
-    ctx.restore();
-  }
-  P.vignette(ctx, W, H, 0.4);
-}
-
-// 5 ------------------------------------------------------------------ pueblo
-function pueblo(ctx, t, lt, d) {
-  P.sky(ctx, W, H, 'day');
-  P.sun(ctx, 150, 180, 40, '#fff0bc');
-  P.cloud(ctx, 480, 160, 1.0); P.cloud(ctx, 180, 290, 0.65);
+// ----------------------------------------------------- 2. la puerta cierra
+function puertaCierra(ctx, t, lt, d) {
+  Q.nocheInterior(ctx, W, H);
+  Q.boveda(ctx, W, 400);
+  Q.sueloRejilla(ctx, W, H, G, t);
+  const k = 1 - ease(clamp(lt / 0.75, 0, 1));           // 1 -> 0 abierta a cerrada
   ctx.save(); pushIn(ctx, lt, d, 1.12, 1.0, 360, 620);
-  P.mountain(ctx, 600, 450, 420, 130, '#3f7a6a');
-  P.sea(ctx, W, 418, 520, t, { amp: 6 });
-  P.ground(ctx, W, H, 520, C.sand, C.sandDark);
-  P.woodHouse(ctx, 140, 640, 0.68, { stilts: true });
-  P.woodHouse(ctx, 560, 650, 0.74, { stilts: true, col: '#c08a56', roof: '#8d99a2' });
-  P.woodHouse(ctx, 350, 700, 0.92, { stilts: true, col: '#a9713f' });
-  P.palm(ctx, 660, 760, 1.15, t);
-  P.palm(ctx, 48, 720, 0.9, t);
-  P.boat(ctx, 190, 800, 0.8, t, { col: '#d8674f' });
-  person(ctx, { x: 505, y: 812, s: 0.92, skin: C.skin[2], shirt: '#5d94b8', pants: '#48566e', mood: 'smile', hat: 'straw', t });
-  person(ctx, { x: 258, y: 828, s: 0.98, skin: C.skin[1], shirt: '#e2d8bd', pants: '#6a5a44', mood: 'calm', hairStyle: 'curly', t });
+  Q.columna(ctx, 118, 230, G, 62);
+  Q.columna(ctx, 602, 230, G, 62);
+  Q.puertaDoble(ctx, 360, G, 300, 400, k * 0.9);
+  Q.hazLuz(ctx, 360, G - 400, G, 260, k * 0.9);
+  Q.dueno(ctx, { x: 360, y: G + 110, s: 0.95, mood: 'shock', t });
   ctx.restore();
-  P.labelChip(ctx, 'MATANZAS · PUEBLO DE PESCADORES', 360, 896, { size: 28 });
-  P.fog(ctx, W, H, t, 0.08);
-  P.vignette(ctx, W, H, 0.34);
+  P.labelChip(ctx, 'SE CIERRA', 360, 300, { size: 34, bg: 'rgba(192,52,44,0.95)' });
+  P.fog(ctx, W, H, t, 0.12);
+  P.vignette(ctx, W, H, 0.5);
 }
 
-// 6 ------------------------------------------------------------- casas madera
-function casas(ctx, t, lt, d) {
-  P.sky(ctx, W, H, 'day');
-  P.cloud(ctx, 540, 190, 0.8);
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.1, 300, 600);
-  P.sea(ctx, W, 430, 500, t, { amp: 5 });
-  P.ground(ctx, W, H, 500, C.sand, C.sandDark);
-  P.palm(ctx, 650, 700, 1.0, t);
-  P.woodHouse(ctx, 300, 760, 1.5, { stilts: true });
-  P.net(ctx, 600, 700, 1.1);
-  person(ctx, { x: 596, y: 790, s: 0.9, skin: C.skin[2], shirt: '#5d94b8', pants: '#48566e', mood: 'calm', hat: 'straw', t });
+// --------------------------------------------- 3. la regla de los viejos
+function reglaViejos(ctx, t, lt, d) {
+  nave(ctx, t, { lam: 0.5, lapY: 440 });
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.06, 360, 540);
+  Q.dueno(ctx, { x: 360, y: G + 30, s: 1.05, mood: 'fear', t });
   ctx.restore();
-  P.labelChip(ctx, 'CASAS DE MADERA, PEGADAS AL AGUA', 360, 896, { size: 27 });
-  P.vignette(ctx, W, H, 0.34);
+  P.labelChip(ctx, 'TRADICIÓN ORAL', 360, 250, { size: 30, bg: 'rgba(40,26,74,0.95)', border: 'rgba(255,216,77,0.7)' });
+  P.labelChip(ctx, 'lo que cuentan los viejos de la Zona', 360, 306, { size: 23, bg: 'rgba(28,16,48,0.85)' });
+  P.fog(ctx, W, H, t, 0.14);
+  P.vignette(ctx, W, H, 0.5);
 }
 
-// 7 ------------------------------------------------------- la palabra maremoto
-function palabraMaremoto(ctx, t, lt, d) {
-  P.sky(ctx, W, H, 'day');
-  ctx.save(); pushIn(ctx, lt, d, 1.04, 1.0, 360, 620);
-  P.sea(ctx, W, 440, 510, t, { amp: 5 });
-  P.ground(ctx, W, H, 510, C.sand, C.sandDark);
-  P.woodHouse(ctx, 620, 660, 0.6, { stilts: true });
-  person(ctx, { x: 226, y: G + 10, s: 1.08, skin: C.skin[1], shirt: '#e2d8bd', pants: '#6a5a44', mood: 'calm', hairStyle: 'curly', t });
-  person(ctx, { x: 470, y: G + 10, s: 1.08, skin: C.skin[2], shirt: '#5d94b8', pants: '#48566e', mood: 'calm', hat: 'straw', t });
-  ctx.restore();
-  const k = ease(clamp((lt - 0.5) / 0.6, 0, 1));
-  if (k > 0) {
-    ctx.save(); ctx.globalAlpha = k;
-    ctx.translate(360, 280); ctx.scale(0.86 + k * 0.14, 0.86 + k * 0.14); ctx.translate(-360, -280);
-    P.labelChip(ctx, '¿MAREMOTO?', 360, 280, { size: 52, bg: 'rgba(28,16,48,0.92)', fg: C.yellow });
-    ctx.restore();
+// ------------------------------------------- 4. lo dejan mirando (ojos)
+function lodejanMirando(ctx, t, lt, d) {
+  Q.nocheInterior(ctx, W, H);
+  Q.boveda(ctx, W, 420);
+  Q.sueloRejilla(ctx, W, H, G, t);
+  ctx.save(); pushIn(ctx, lt, d, 1.02, 1.16, 360, 520);
+  // pared de lapidas con ojos que se abren
+  const rows = [[100, 0.0], [270, 0.25], [440, 0.5]];
+  for (const [yy, delay] of rows) {
+    for (let i = 0; i < 3; i++) {
+      const x = 170 + i * 190;
+      Q.lapida(ctx, x, yy + 310, 150, 170);
+      const k = ease(clamp((lt - delay - i * 0.12) / 0.45, 0, 1));
+      if (k > 0.05) {
+        for (const sgn of [-1, 1]) {
+          A.ell(ctx, x + sgn * 22, yy + 330, 13 * k, 14 * k, '#fdf6d8', 3);
+          A.ell(ctx, x + sgn * 22, yy + 330, 6 * k, 7 * k, A.OUT, 0);
+        }
+      }
+    }
   }
-  P.labelChip(ctx, 'NADIE EN EL PUEBLO CONOCÍA LA PALABRA', 360, 896, { size: 25 });
-  P.vignette(ctx, W, H, 0.36);
+  ctx.restore();
+  P.labelChip(ctx, 'LO DEJAN MIRANDO', 360, 240, { size: 33, bg: 'rgba(192,52,44,0.95)' });
+  P.fog(ctx, W, H, t, 0.16);
+  P.vignette(ctx, W, H, 0.55);
 }
 
-// 8 -------------------------------------------------------------- el terremoto
-function terremoto(ctx, t, lt, d) {
-  const sh = Math.min(1, lt / 0.5) * (1 - clamp((lt - d + 0.8) / 0.8, 0, 1));
-  ctx.save();
-  ctx.translate(Math.sin(t * 47) * 11 * sh, Math.sin(t * 39 + 1) * 8 * sh);
-  P.sky(ctx, W, H, 'storm');
-  P.sea(ctx, W, 430, 510, t, { amp: 11 });
-  P.ground(ctx, W, H, 510, '#b5a278', '#857a5c');
-  P.woodHouse(ctx, 540, 690, 0.72, { stilts: true, roof: '#7f8b94' });
-  ctx.save(); ctx.translate(180, 740); ctx.rotate(Math.sin(t * 6) * 0.07); ctx.translate(-180, -740);
-  P.woodHouse(ctx, 180, 740, 0.86, { stilts: true });
+// ----------------------------------------------------- 5. quien es el
+function presentaDueno(ctx, t, lt, d) {
+  Q.nocheCalle(ctx, W, H);
+  Q.casaColonial(ctx, 110, G, 1.0, { h: 330 });
+  Q.restaurante(ctx, 400, G, 1.05, 0.55);
+  Q.casaColonial(ctx, 672, G, 1.0, { h: 300, col: '#342863' });
+  Q.farol(ctx, 206, 470, 1.2, t, 1);
+  Q.adoquines(ctx, W, H, G);
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.07, 360, 640);
+  Q.dueno(ctx, { x: 360, y: G + 60, s: 1.22, mood: 'calm', t });
   ctx.restore();
-  P.crack(ctx, 300, 700, 1.1, 3);
-  P.crack(ctx, 610, 760, 0.9, 7);
-  P.palm(ctx, 672, 780, 1.0, t * 4);
-  person(ctx, { x: 380, y: G + 30, s: 1.05, skin: C.skin[1], shirt: '#e2d8bd', pants: '#6a5a44', mood: 'fear', hairStyle: 'curly', pose: 'up', t });
-  ctx.restore();
-  // dust
-  for (let i = 0; i < 16; i++) {
-    const px = (i * 157 + t * 50) % W, py = 620 + ((i * 83) % 200) - Math.sin(t * 2 + i) * 20;
-    ctx.fillStyle = `rgba(190,180,160,${0.1 + (i % 4) * 0.05})`;
-    ctx.beginPath(); ctx.arc(px, py, 20 + (i % 5) * 9, 0, 7); ctx.fill();
-  }
-  if (lt > 1.4) {
-    const k = ease(clamp((lt - 1.4) / 0.5, 0, 1));
-    ctx.save(); ctx.globalAlpha = k;
-    P.labelChip(ctx, 'MAGNITUD CERCANA A 8', 360, 250, { size: 36, bg: 'rgba(28,16,48,0.92)', fg: C.yellow });
-    ctx.restore();
-  }
+  P.labelChip(ctx, 'EL DUEÑO DEL RESTAURANTE', 360, 250, { size: 29, bg: 'rgba(40,26,74,0.95)', border: 'rgba(255,216,77,0.7)' });
+  P.labelChip(ctx, 'Zona Colonial, Santo Domingo', 360, 306, { size: 23 });
+  P.fog(ctx, W, H, t, 0.1);
   P.vignette(ctx, W, H, 0.45);
 }
 
-// 9 --------------------------------------------------------------- epicentro
-function epicentro(ctx, t, lt, d) {
-  P.sky(ctx, W, H, 'storm');
-  P.cloud(ctx, 520, 168, 0.8, 'rgba(206,212,228,0.5)');
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.06, 360, 560);
-  // surface with a boat for scale
-  P.sea(ctx, W, 322, 384, t, { amp: 7 });
-  P.boat(ctx, 190, 344, 0.66, t, { float: true, col: '#d8674f' });
-  // the water column dominates the frame
-  ctx.fillStyle = P.grad(ctx, 0, 384, 0, 712, [[0, '#1b7e9c'], [1, '#07293a']]);
-  ctx.fillRect(0, 382, W, 332);
-  // seabed, with a step where the fault slipped
-  ctx.beginPath();
-  ctx.moveTo(0, H); ctx.lineTo(0, 700);
-  ctx.quadraticCurveTo(170, 676, 344, 704);
-  ctx.lineTo(344, 744); ctx.lineTo(392, 744);
-  ctx.quadraticCurveTo(540, 762, W, 716);
-  ctx.lineTo(W, H); ctx.closePath();
-  A.fs(ctx, '#6d6140', 5.5);
-  ctx.beginPath();
-  ctx.moveTo(344, 704); ctx.lineTo(344, 744); ctx.lineTo(392, 744);
-  ctx.lineWidth = 8; ctx.strokeStyle = A.OUT; ctx.lineJoin = 'round'; ctx.stroke();
-  // shock rings rising from the fault
+// ------------------------------------------- 6. la calle Las Damas
+function calleLasDamas(ctx, t, lt, d) {
+  Q.nocheCalle(ctx, W, H);
+  const scroll = ease(lt / d) * 70;
+  ctx.save(); ctx.translate(-scroll, 0);
+  Q.casaColonial(ctx, 60, G, 0.95, { h: 360 });
+  Q.casaColonial(ctx, 250, G, 0.9, { h: 310, col: '#33275e' });
+  Q.casaColonial(ctx, 560, G, 0.95, { h: 345, col: '#392c69' });
+  Q.casaColonial(ctx, 760, G, 0.9, { h: 300 });
+  Q.farol(ctx, 150, 500, 1.1, t, 1);
+  Q.farol(ctx, 658, 520, 1.0, t, 0.9);
+  ctx.restore();
+  Q.adoquines(ctx, W, H, G);
+  Q.novia(ctx, { x: 430, y: G + 20, s: 1.0, back: true, t });
+  Q.dueno(ctx, { x: 236, y: G + 74, s: 1.12, mood: 'fear', t });
+  P.labelChip(ctx, 'CALLE LAS DAMAS', 360, 250, { size: 31, bg: 'rgba(40,26,74,0.95)', border: 'rgba(255,216,77,0.7)' });
+  P.labelChip(ctx, 'primera calle pavimentada de América, 1502', 360, 306, { size: 21 });
+  P.fog(ctx, W, H, t, 0.16);
+  P.vignette(ctx, W, H, 0.48);
+}
+
+// --------------------------------------- 7. la fachada del Panteon
+function fachadaNoche(ctx, t, lt, d) {
+  Q.nocheCalle(ctx, W, H);
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.07, 360, 600);
+  Q.fachadaPanteon(ctx, 360, G - 10, 1.22, { open: 0.25 });
+  Q.hazLuz(ctx, 360, G - 220, G - 10, 130, 0.5);
+  Q.novia(ctx, { x: 360, y: G + 92, s: 0.72, back: true, t });
+  ctx.restore();
+  Q.adoquines(ctx, W, H, G + 60);
+  P.labelChip(ctx, 'PANTEÓN NACIONAL', 360, 250, { size: 31, bg: 'rgba(40,26,74,0.95)', border: 'rgba(255,216,77,0.7)' });
+  P.labelChip(ctx, 'ahí descansan los héroes dominicanos', 360, 306, { size: 22 });
+  P.fog(ctx, W, H, t, 0.14);
+  P.vignette(ctx, W, H, 0.5);
+}
+
+// ------------------------------------------------ 8. gano la B
+function ganoLaB(ctx, t, lt, d) {
+  Q.nocheInterior(ctx, W, H);
+  Q.boveda(ctx, W, 430);
+  Q.sueloRejilla(ctx, W, H, G, t);
+  Q.dueno(ctx, { x: 200, y: G + 30, s: 0.92, mood: 'fear', t });
+  Q.novia(ctx, { x: 520, y: G + 10, s: 0.9, t });
+  const k = ease(clamp((lt - 0.25) / 0.5, 0, 1));
   ctx.save();
-  ctx.beginPath(); ctx.rect(0, 300, W, 420); ctx.clip();
-  for (let i = 0; i < 4; i++) {
-    const r = ((lt * 110 + i * 60) % 240);
-    ctx.strokeStyle = `rgba(255,216,77,${0.9 * (1 - r / 240)})`;
-    ctx.lineWidth = 9;
-    ctx.beginPath(); ctx.arc(368, 724, r, Math.PI * 1.04, Math.PI * 1.96); ctx.stroke();
-  }
+  ctx.globalAlpha = k;
+  P.labelChip(ctx, 'LO QUE SE VOTÓ', 360, 214, { size: 28, bg: 'rgba(28,16,48,0.9)' });
+  Q.tarjetaOpcion(ctx, 360, 300 + (1 - k) * 18, 560, 'A', 'Que vino a acompañarla',
+    { bg: 'rgba(22,14,44,0.55)', badge: '#4a4466', fg: 'rgba(255,255,255,0.45)', size: 26 });
+  Q.tarjetaOpcion(ctx, 360, 404 + (1 - k) * 18, 560, 'B', 'Que solo vino a mirar',
+    { bg: 'rgba(22,14,44,0.96)', badge: '#d4493f', size: 26 });
   ctx.restore();
-  ctx.restore();
-  P.labelChip(ctx, 'EPICENTRO: MAR ADENTRO', 360, 222, { size: 33, fg: C.yellow });
-  P.labelChip(ctx, 'FRENTE A LA COSTA DE SAMANÁ', 360, 892, { size: 27 });
-  P.vignette(ctx, W, H, 0.4);
-}
-
-// 10 ------------------------------------------------------------ el mar se va
-function marSeAleja(ctx, t, lt, d) {
-  P.sky(ctx, W, H, 'storm');
-  P.cloud(ctx, 190, 156, 0.9, 'rgba(206,212,228,0.55)');
-  P.cloud(ctx, 560, 240, 0.65, 'rgba(206,212,228,0.45)');
-  // the sea pulls back, then comes back in — matching the voice
-  const half = d * 0.55;
-  const out = ease(clamp(lt / half, 0, 1));
-  const back = ease(clamp((lt - half) / (d - half), 0, 1));
-  const waterline = 566 - out * 168 + back * 352;
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.05, 360, 640);
-  P.mountain(ctx, 630, 420, 360, 110, '#3b6470');
-  // bare bottom first, then everything sitting on it, then the water on top
-  P.wetSeabed(ctx, W, 332, H, t);
-  P.rock(ctx, 78, 648, 1.4);
-  P.rock(ctx, 664, 700, 1.1);
-  P.fish(ctx, 486, 722, 1.15);
-  P.fish(ctx, 196, 806, 1.0, '#9fc27a');
-  P.boat(ctx, 300, 752, 1.5, t, { tilt: 0.3 });
-  P.boat(ctx, 596, 628, 0.95, t, { tilt: -0.26, col: '#4e8fb0' });
-  P.sea(ctx, W, 332, waterline, t, { amp: back > 0 ? 6 + back * 7 : 6 });
-  ctx.restore();
-  // arrow follows the water
-  ctx.save();
-  ctx.strokeStyle = C.yellow; ctx.lineWidth = 12; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  const goingBack = lt >= half;
-  const ax = goingBack ? 592 - back * 200 : 392 + out * 200;
-  const x0 = goingBack ? 592 : 392;
-  const dir = goingBack ? -1 : 1;
-  ctx.beginPath(); ctx.moveTo(x0, 262); ctx.lineTo(ax, 262); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(ax - dir * 28, 242); ctx.lineTo(ax, 262); ctx.lineTo(ax - dir * 28, 282); ctx.stroke();
-  ctx.restore();
-  P.labelChip(ctx, goingBack ? 'Y VOLVIÓ CON MÁS FUERZA' : 'EL MAR SE ALEJA DE LA ORILLA',
-              360, 892, { size: 28, fg: C.yellow });
-  P.vignette(ctx, W, H, 0.42);
-}
-
-// 11 ------------------------------------------------------------- la ola entra
-function olaEntra(ctx, t, lt, d) {
-  P.sky(ctx, W, H, 'storm');
-  const k = ease(clamp(lt / (d * 0.78), 0, 1));
-  ctx.save();
-  ctx.translate(Math.sin(t * 31) * 6, 0);
-  P.ground(ctx, W, H, 700, '#a99a72', '#7e7458');
-  P.woodHouse(ctx, 150, 806, 0.78, { stilts: true });
-  P.woodHouse(ctx, 562, 794, 0.70, { stilts: true, roof: '#7f8b94' });
-  P.palm(ctx, 678, 830, 0.95, t * 3);
-  // crest on screen from the first frame, then it comes down over the village
-  P.waveWall(ctx, W, 530 + k * 400, 430, t);
-  ctx.restore();
-  P.rain(ctx, W, H, t, 45);
-  if (lt > 0.7) {
-    const k2 = ease(clamp((lt - 0.7) / 0.5, 0, 1));
-    ctx.save(); ctx.globalAlpha = k2;
-    P.labelChip(ctx, 'HASTA 2 KM TIERRA ADENTRO', 360, 182, { size: 34, fg: C.yellow });
-    ctx.restore();
-  }
-  P.vignette(ctx, W, H, 0.46);
-}
-
-// 12 ---------------------------------------------------------------- 300 -> 8
-function conteo(ctx, t, lt, d) {
-  P.sky(ctx, W, H, 'deep');
-  const k = ease(clamp((lt - 0.6) / 1.6, 0, 1));
-  // a mass of marks standing for the village, fading away
-  const cols = 10, rows = 6, dx = 62, dy = 62;
-  const x0 = W / 2 - (cols - 1) * dx / 2, y0 = 336;
-  const total = cols * rows;
-  const gone = Math.floor(k * total);
-  function mark(x, y, col, sc) {
-    ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
-    ctx.beginPath();
-    ctx.moveTo(-20, 2); ctx.lineTo(-20, -15); ctx.lineTo(0, -34); ctx.lineTo(20, -15); ctx.lineTo(20, 2);
-    ctx.closePath(); A.fs(ctx, col, 5);
-    ctx.restore();
-  }
-  for (let i = 0; i < total; i++) {
-    const r = Math.floor(i / cols), c = i % cols;
-    ctx.globalAlpha = i < gone ? 0.17 : 1;
-    mark(x0 + c * dx, y0 + r * dy, i < gone ? '#4b4663' : '#cf9a66', 1);
-    ctx.globalAlpha = 1;
-  }
-  P.labelChip(ctx, 'DE UNAS 300 CONSTRUCCIONES', 360, 246, { size: 30 });
-  // the eight that were left
-  if (lt > 2.1) {
-    const k2 = ease(clamp((lt - 2.1) / 0.55, 0, 1));
-    ctx.save(); ctx.globalAlpha = k2;
-    for (let i = 0; i < 8; i++) mark(112 + i * 71, 790 + (1 - k2) * 16, C.yellow, 1.12);
-    ctx.restore();
-    ctx.save(); ctx.globalAlpha = k2;
-    P.bigNumber(ctx, 'QUEDARON 8', 360, 884, 62, C.yellow);
-    ctx.restore();
-  }
-  P.vignette(ctx, W, H, 0.42);
-}
-
-// 13 ------------------------------------------------------------------ archivo
-function archivo(ctx, t, lt, d) {
-  P.sky(ctx, W, H, 'paper');
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.06, 360, 560);
-  P.newspaper(ctx, 540, 690, 0.8, 0.16, 'LA PRENSA DE LA ÉPOCA', '1946');
-  P.seismograph(ctx, 350, 460, 1.18, t);
-  ctx.restore();
-  P.labelChip(ctx, 'CENTRO NACIONAL DE SISMOLOGÍA', 360, 236, { size: 28 });
-  P.labelChip(ctx, 'UASD', 360, 300, { size: 30, fg: C.yellow });
-  P.vignette(ctx, W, H, 0.4);
-}
-
-// 14 ---------------------------------------------------------------- se discute
-function seDiscute(ctx, t, lt, d) {
-  P.sky(ctx, W, H, 'paper');
-  ctx.save(); pushIn(ctx, lt, d, 1.04, 1.0, 360, 560);
-  P.newspaper(ctx, 212, 540, 0.78, -0.13, 'UNA FUENTE DICE', '¿?');
-  P.newspaper(ctx, 512, 570, 0.78, 0.15, 'OTRA DICE', '¿?');
-  ctx.restore();
-  ctx.save();
-  ctx.globalAlpha = 0.9 + Math.sin(t * 3) * 0.1;
-  P.bigNumber(ctx, '?', 360, 806, 130, C.yellow);
-  ctx.restore();
-  P.labelChip(ctx, 'CUÁNTOS MURIERON: SIN CIFRA CERRADA', 360, 250, { size: 26 });
-  P.vignette(ctx, W, H, 0.42);
-}
-
-// 15 ---------------------------------------------------------------- matancita
-function matancita(ctx, t, lt, d) {
-  P.sky(ctx, W, H, 'day');
-  P.sun(ctx, 586, 176, 44, '#fff0bc');
-  P.cloud(ctx, 180, 182, 0.95);
-  ctx.save(); pushIn(ctx, lt, d, 1.07, 1.0, 360, 650);
-  P.mountain(ctx, 150, 470, 400, 120, '#3f7a6a');
-  P.sea(ctx, W, 430, 512, t, { amp: 5 });
-  P.ground(ctx, W, H, 512, '#d8c79c', '#b6a476');
-  P.woodHouse(ctx, 120, 652, 0.60, { col: '#c89a62', roof: '#9fb0b8' });
-  P.woodHouse(ctx, 612, 660, 0.64, { col: '#b5834f', roof: '#9fb0b8' });
-  P.palm(ctx, 686, 790, 1.0, t);
-  P.signPost(ctx, 360, 626, 0.95, 'MATANCITA');
-  person(ctx, { x: 196, y: G + 32, s: 1.08, skin: C.skin[1], shirt: '#e8d9b8', pants: '#5b6f86', mood: 'smile', hairStyle: 'curly', t });
-  person(ctx, { x: 536, y: G + 38, s: 1.1, skin: C.skin[2], shirt: '#5d94b8', pants: '#48566e', mood: 'smile', hat: 'straw', t });
-  ctx.restore();
-  P.labelChip(ctx, 'EL PUEBLO SE LEVANTÓ OTRA VEZ', 360, 896, { size: 28 });
-  P.vignette(ctx, W, H, 0.32);
-}
-
-// 16 ------------------------------------------------------------------- ultimo
-function ultimo(ctx, t, lt, d) {
-  P.sky(ctx, W, H, 'warm');
-  P.sun(ctx, 300, 282, 54, '#ffd98f');
-  P.cloud(ctx, 566, 200, 0.8);
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.06, 360, 640);
-  P.mountain(ctx, 620, 452, 380, 112, '#4b7f74');
-  P.sea(ctx, W, 440, 560, t, { amp: 5 });
-  P.ground(ctx, W, H, 560, '#e0cfa2', '#bda97c');
-  P.palm(ctx, 668, 800, 1.15, t);
-  P.boat(ctx, 112, 760, 0.8, t, { col: '#d8674f' });
-  person(ctx, { x: 336, y: G + 38, s: 1.34, skin: C.skin[1], shirt: '#e8d9b8', pants: '#5b6f86', mood: 'calm', hairStyle: 'curly', t });
-  ctx.restore();
-  P.labelChip(ctx, 'EL ÚLTIMO MAREMOTO DEL PAÍS', 360, 232, { size: 32, fg: C.yellow });
   P.fog(ctx, W, H, t, 0.1);
-  P.vignette(ctx, W, H, 0.36);
+  P.vignette(ctx, W, H, 0.5);
 }
 
-// 17 ------------------------------------------------------------ cierre (bucle)
-function cierrePregunta(ctx, t, lt, d) {
-  P.sky(ctx, W, H, 'warm');
-  P.sun(ctx, 566, 212, 44, '#ffe3a0');
-  P.cloud(ctx, 180, 178, 0.85);
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.07, 340, 630);
-  P.mountain(ctx, 110, 452, 400, 126, '#3f6e7d');
-  P.sea(ctx, W, 392, 480, t, { amp: 5 });
-  P.wetSeabed(ctx, W, 480, H, t);
-  P.rock(ctx, 92, 572, 1.1);
-  P.fish(ctx, 596, 668, 0.95);
-  P.boat(ctx, 612, 756, 0.72, t, { tilt: 0.35, col: '#4e8fb0' });
-  P.palm(ctx, 52, G + 44, 1.15, t);
-  person(ctx, { x: 322, y: G + 40, s: 1.36, skin: C.skin[1], shirt: '#e4e0d2', pants: '#4a6a86', mood: 'look', hairStyle: 'curly', t });
+// ------------------------------------------- 9. la llama del techo baja
+function llamaBaja(ctx, t, lt, d) {
+  const k = 1 - ease(clamp(lt / Math.max(d - 0.2, 0.3), 0, 1)) * 0.92;
+  Q.nocheInterior(ctx, W, H);
+  Q.boveda(ctx, W, 380);
+  ctx.save(); pushIn(ctx, lt, d, 1.14, 1.0, 360, 330);
+  Q.lampara(ctx, W / 2, 60, 1.5, t, k);
   ctx.restore();
-  P.fog(ctx, W, H, t, 0.09);
-  P.vignette(ctx, W, H, 0.4);
+  Q.sueloRejilla(ctx, W, H, G, t);
+  Q.dueno(ctx, { x: 360, y: G + 40, s: 0.86, mood: 'shock', t });
+  P.labelChip(ctx, 'LA LUZ SE VA', 360, 250, { size: 32, bg: 'rgba(192,52,44,0.95)' });
+  P.fog(ctx, W, H, t, 0.18);
+  P.vignette(ctx, W, H, 0.6);
 }
 
-// 18 ---------------------------------------------------------------------- CTA
-function cta(ctx, t, lt, d) {
-  P.sky(ctx, W, H, 'dusk');
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.04, 360, 620);
-  P.sea(ctx, W, 452, 600, t, { amp: 5, light: '#2c6f88', deep: '#123b50' });
-  P.ground(ctx, W, H, 600, '#8e7c56', '#6a5c42');
-  P.palm(ctx, 78, 812, 1.05, t, true);
-  P.palm(ctx, 656, 836, 1.2, t, true);
-  person(ctx, { x: 360, y: G + 48, s: 1.3, skin: C.skin[1], shirt: '#e4e0d2', pants: '#4a6a86', mood: 'smile', hairStyle: 'curly', t });
+// ----------------------------------------- 10. empuja la puerta y no abre
+function empujaPuerta(ctx, t, lt, d) {
+  Q.nocheInterior(ctx, W, H);
+  Q.boveda(ctx, W, 400);
+  Q.sueloRejilla(ctx, W, H, G, t);
+  const shake = Math.sin(lt * 26) * 3 * Math.max(0, 1 - lt / Math.max(d, 0.5));
+  ctx.save();
+  ctx.translate(shake, 0);
+  pushIn(ctx, lt, d, 1.0, 1.1, 360, 600);
+  Q.columna(ctx, 112, 220, G, 60);
+  Q.columna(ctx, 608, 220, G, 60);
+  Q.puertaDoble(ctx, 360, G, 300, 400, 0);
+  Q.dueno(ctx, { x: 360, y: G + 112, s: 0.98, mood: 'fear', pose: 'up', t });
   ctx.restore();
-  const items = ['COMENTA', 'COMPARTE', 'SÍGUEME'];
-  items.forEach((s2, i) => {
-    const k = ease(clamp((lt - 0.3 - i * 0.42) / 0.5, 0, 1));
-    if (k <= 0) return;
-    ctx.save(); ctx.globalAlpha = k;
-    P.labelChip(ctx, s2, 360, 186 + i * 74, { size: 30, bg: 'rgba(28,16,48,0.9)', fg: i === 0 ? C.yellow : '#fff' });
-    ctx.restore();
+  P.labelChip(ctx, 'NO ABRE', 360, 268, { size: 36, bg: 'rgba(192,52,44,0.95)' });
+  P.fog(ctx, W, H, t, 0.15);
+  P.vignette(ctx, W, H, 0.55);
+}
+
+// --------------------------------------------- 11. ella senala una lapida
+function senalaLapida(ctx, t, lt, d) {
+  nave(ctx, t, { lam: 0.18, lapidas: false });
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.08, 420, 540);
+  Q.lapida(ctx, 188, 500, 164, 210);
+  Q.lapida(ctx, 560, 500, 164, 210, { glow: lt > 0.8 });
+  Q.novia(ctx, { x: 372, y: G + 20, s: 1.0, t });
+  Q.dueno(ctx, { x: 148, y: G + 40, s: 0.88, mood: 'fear', t });
+  ctx.restore();
+  P.labelChip(ctx, 'ELLA SEÑALA UNA LÁPIDA', 360, 250, { size: 29, bg: 'rgba(40,26,74,0.95)' });
+  P.fog(ctx, W, H, t, 0.16);
+  P.vignette(ctx, W, H, 0.55);
+}
+
+// ------------------------------------------------ 12. el nombre
+function elNombre(ctx, t, lt, d) {
+  Q.nocheInterior(ctx, W, H);
+  ctx.save(); pushIn(ctx, lt, d, 1.1, 1.0, 360, 470);
+  Q.lapida(ctx, 360, 470, 540, 360, {
+    name: 'MARÍA\nTRINIDAD\nSÁNCHEZ', size: 46, glow: true, inner: '#60507f',
   });
-  P.vignette(ctx, W, H, 0.4);
+  ctx.restore();
+  P.fog(ctx, W, H, t, 0.12);
+  P.vignette(ctx, W, H, 0.55);
 }
 
+// ------------------------------------- 13. esa mujer existio (documentado)
+function esaMujerExistio(ctx, t, lt, d) {
+  Q.nocheInterior(ctx, W, H);
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.06, 360, 470);
+  Q.retrato(ctx, 260, 460, 1.18);
+  // el sobrino, mas pequeno, unido por una linea
+  Q.retrato(ctx, 560, 560, 0.72, { cloth: '#3f4a6b', skin: C.skin[1] });
+  ctx.strokeStyle = 'rgba(255,216,77,0.75)'; ctx.lineWidth = 4; ctx.setLineDash([10, 8]);
+  ctx.beginPath(); ctx.moveTo(378, 500); ctx.lineTo(470, 540); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+  P.labelChip(ctx, 'HECHO DOCUMENTADO', 360, 210, { size: 28, bg: 'rgba(46,96,62,0.95)', border: 'rgba(160,230,180,0.7)' });
+  P.labelChip(ctx, 'su sobrino: Francisco del Rosario Sánchez', 360, 700, { size: 22 });
+  P.labelChip(ctx, 'fundador del país', 360, 752, { size: 22, bg: 'rgba(28,16,48,0.8)' });
+  P.vignette(ctx, W, H, 0.5);
+}
+
+// ------------------------------------------------- 14. 1845
+function anio1845(ctx, t, lt, d) {
+  Q.nocheInterior(ctx, W, H);
+  ctx.save(); pushIn(ctx, lt, d, 1.12, 1.0, 360, 430);
+  P.bigNumber(ctx, '1845', 360, 360, 170, '#ffd84d');
+  P.dateCard(ctx, 360, 582, [
+    { t: 'LA FUSILARON', size: 42 },
+    { t: 'por no delatar', size: 34, col: '#e7dcff' },
+    { t: 'a sus compañeros', size: 34, col: '#e7dcff' },
+  ], 520);
+  ctx.restore();
+  P.labelChip(ctx, 'HECHO DOCUMENTADO', 360, 206, { size: 28, bg: 'rgba(46,96,62,0.95)', border: 'rgba(160,230,180,0.7)' });
+  P.vignette(ctx, W, H, 0.5);
+}
+
+// --------------------------------------------- 15. le ofrecieron la vida
+function dijoQueNo(ctx, t, lt, d) {
+  Q.nocheInterior(ctx, W, H);
+  Q.boveda(ctx, W, 440);
+  Q.sueloRejilla(ctx, W, H, G, t);
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.07, 360, 470);
+  Q.retrato(ctx, 360, 440, 1.25);
+  ctx.restore();
+  const k = ease(clamp((lt - (d - 1.5)) / 0.5, 0, 1));
+  P.labelChip(ctx, 'le ofrecieron la vida por los nombres', 360, 700, { size: 23 });
+  if (k > 0.03) {
+    ctx.save(); ctx.globalAlpha = k;
+    P.labelChip(ctx, 'DIJO QUE NO', 360, 772, { size: 38, bg: 'rgba(192,52,44,0.96)' });
+    ctx.restore();
+  }
+  P.fog(ctx, W, H, t, 0.08);
+  P.vignette(ctx, W, H, 0.5);
+}
+
+// --------------------------------------- 16. enterrada junto a Santana
+function dosLapidas(ctx, t, lt, d) {
+  nave(ctx, t, { lam: 0.3, lapidas: false });
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.05, 360, 480);
+  Q.lapida(ctx, 190, 470, 218, 280, { name: 'MARÍA\nTRINIDAD\nSÁNCHEZ', size: 24, glow: true });
+  Q.lapida(ctx, 512, 470, 218, 280, { name: 'PEDRO\nSANTANA', size: 26 });
+  ctx.strokeStyle = 'rgba(255,216,77,0.8)'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(306, 632); ctx.lineTo(398, 632); ctx.stroke();
+  for (const [x, s] of [[306, 1], [398, -1]]) {
+    ctx.beginPath(); ctx.moveTo(x, 632); ctx.lineTo(x + s * 12, 624); ctx.lineTo(x + s * 12, 640); ctx.closePath();
+    A.fs(ctx, 'rgba(255,216,77,0.8)', 0);
+  }
+  ctx.restore();
+  P.labelChip(ctx, 'A POCOS METROS', 360, 240, { size: 31, bg: 'rgba(40,26,74,0.95)', border: 'rgba(255,216,77,0.7)' });
+  P.labelChip(ctx, 'el que mandó fusilarla', 360, 700, { size: 24 });
+  P.fog(ctx, W, H, t, 0.12);
+  P.vignette(ctx, W, H, 0.55);
+}
+
+// -------------------------------------------------- 17. nombrame
+function nombrame(ctx, t, lt, d) {
+  Q.nocheInterior(ctx, W, H);
+  Q.boveda(ctx, W, 460);
+  Q.sueloRejilla(ctx, W, H, G, t);
+  ctx.save(); pushIn(ctx, lt, d, 1.05, 1.32, 360, 470);
+  Q.novia(ctx, { x: 360, y: G + 40, s: 1.3, t });
+  ctx.restore();
+  const k = ease(clamp((lt - (d - 1.6)) / 0.45, 0, 1));
+  if (k > 0.03) {
+    ctx.save(); ctx.globalAlpha = k;
+    P.labelChip(ctx, 'NÓMBRAME', 360, 240, { size: 40, bg: 'rgba(192,52,44,0.96)' });
+    ctx.restore();
+  }
+  P.fog(ctx, W, H, t, 0.2);
+  P.vignette(ctx, W, H, 0.6);
+}
+
+// ------------------------------------------ 18. lee el nombre, se abre
+function sePuertaAbre(ctx, t, lt, d) {
+  Q.nocheInterior(ctx, W, H);
+  Q.boveda(ctx, W, 400);
+  Q.sueloRejilla(ctx, W, H, G, t);
+  const k = ease(clamp((lt - d * 0.42) / Math.max(d * 0.45, 0.4), 0, 1));
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.06, 360, 600);
+  Q.columna(ctx, 112, 220, G, 60);
+  Q.columna(ctx, 608, 220, G, 60);
+  Q.puertaDoble(ctx, 360, G, 300, 400, k);
+  Q.hazLuz(ctx, 360, G - 400, G, 270, k);
+  Q.dueno(ctx, { x: 360, y: G + 112, s: 0.98, mood: 'calm', t });
+  ctx.restore();
+  P.labelChip(ctx, 'DICE EL NOMBRE EN VOZ ALTA', 360, 250, { size: 27, bg: 'rgba(40,26,74,0.95)' });
+  P.fog(ctx, W, H, t, 0.1);
+  P.vignette(ctx, W, H, 0.45);
+}
+
+// ---------------------------------------- 19. leyenda frente a documentado
+function leyendaVsDato(ctx, t, lt, d) {
+  Q.nocheInterior(ctx, W, H);
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.04, 360, 470);
+  // izquierda: la novia, sin papeles
+  Q.novia(ctx, { x: 182, y: 640, s: 0.62, back: true, t });
+  // derecha: el retrato documentado
+  Q.retrato(ctx, 538, 480, 0.78);
+  ctx.strokeStyle = 'rgba(160,140,220,0.35)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(360, 300); ctx.lineTo(360, 700); ctx.stroke();
+  ctx.restore();
+  P.labelChip(ctx, 'LEYENDA', 182, 250, { size: 26, bg: 'rgba(28,16,48,0.9)' });
+  P.labelChip(ctx, 'sin papeles', 182, 716, { size: 21 });
+  P.labelChip(ctx, 'DOCUMENTADO', 538, 250, { size: 26, bg: 'rgba(46,96,62,0.95)', border: 'rgba(160,230,180,0.7)' });
+  P.labelChip(ctx, 'sí los hay', 538, 716, { size: 21 });
+  P.vignette(ctx, W, H, 0.5);
+}
+
+// ----------------------------------------- 20. la provincia lleva su nombre
+function laProvincia(ctx, t, lt, d) {
+  Q.nocheInterior(ctx, W, H);
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.1, 360, 450);
+  P.hispaniola(ctx, 360, 460, 1.42, { col: '#49926b' });
+  P.pin(ctx, 458, 418, 1.6, t, '#ffd84d');
+  P.labelChip(ctx, 'Nagua', 540, 376, { size: 22, bg: 'rgba(255,216,77,0.95)', fg: '#2a1f14' });
+  ctx.restore();
+  P.labelChip(ctx, 'PROVINCIA MARÍA TRINIDAD SÁNCHEZ', 360, 230, { size: 24, bg: 'rgba(46,96,62,0.95)', border: 'rgba(160,230,180,0.7)' });
+  P.labelChip(ctx, 'capital: Nagua, costa norte', 360, 650, { size: 23 });
+  P.vignette(ctx, W, H, 0.48);
+}
+
+// -------------------------------------------- 21. antes se llamaba
+function cambioDeNombre(ctx, t, lt, d) {
+  Q.nocheInterior(ctx, W, H);
+  const k = ease(clamp((lt - 0.6) / 0.6, 0, 1));
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.05, 360, 450);
+  P.dateCard(ctx, 360, 356, [
+    { t: 'ANTES', size: 34, col: '#c6bbe6' },
+    { t: 'Julia Molina', size: 44 },
+    { t: 'madre del dictador Trujillo', size: 26, col: '#e7dcff' },
+  ], 560);
+  ctx.save(); ctx.globalAlpha = k;
+  P.dateCard(ctx, 360, 630, [
+    { t: 'HOY', size: 34, col: '#ffd84d' },
+    { t: 'María Trinidad Sánchez', size: 36 },
+  ], 560);
+  ctx.restore();
+  // flecha
+  ctx.strokeStyle = 'rgba(255,216,77,0.85)'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(360, 474); ctx.lineTo(360, 524); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(346, 510); ctx.lineTo(360, 528); ctx.lineTo(374, 510); ctx.stroke();
+  ctx.restore();
+  P.vignette(ctx, W, H, 0.48);
+}
+
+// ------------------------------------------------- 22. el Panteon de dia
+function panteonDeDia(ctx, t, lt, d) {
+  Q.diaCalido(ctx, W, H);
+  P.cloud(ctx, 140, 300, 0.9, 'rgba(255,255,255,0.85)');
+  P.cloud(ctx, 580, 372, 0.7, 'rgba(255,255,255,0.75)');
+  // plaza empedrada, debajo de todo
+  ctx.beginPath(); ctx.rect(0, G + 34, W, H - G - 34); A.fs(ctx, '#c3b393', 0);
+  ctx.strokeStyle = 'rgba(120,102,74,0.38)'; ctx.lineWidth = 3;
+  for (let i = 1; i < 7; i++) {
+    const yy = G + 34 + Math.pow(i / 7, 1.7) * (H - G - 34);
+    ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(W, yy); ctx.stroke();
+  }
+  ctx.save(); pushIn(ctx, lt, d, 1.06, 1.0, 360, 620);
+  Q.fachadaPanteon(ctx, 360, G - 40, 1.24, {
+    open: 1, col: '#8d7fb8', ped: '#9a8cc4', colCol: '#a294cd',
+  });
+  Q.hazLuz(ctx, 360, G - 250, G - 40, 130, 0.35);
+  // visitantes, delante de los escalones
+  person(ctx, { x: 176, y: G + 86, s: 0.66, skin: C.skin[1], shirt: '#d9604f', pants: '#3c4f73', mood: 'happy', t });
+  person(ctx, { x: 548, y: G + 98, s: 0.7, skin: C.skin[2], shirt: '#edd98f', pants: '#45628c', mood: 'calm', hairStyle: 'curly', t });
+  Q.llama(ctx, 634, G + 56, 0.9, t, 1);
+  ctx.restore();
+  P.labelChip(ctx, 'ABRE GRATIS TODOS LOS DÍAS', 360, 214, { size: 27, bg: 'rgba(46,96,62,0.95)', border: 'rgba(160,230,180,0.7)' });
+  P.vignette(ctx, W, H, 0.35);
+}
+
+// ------------------------------------------------------------- montaje
 const SHOTS = [
-  { a: 0.0,  b: 5.2,  f: playaRetirada },
-  { a: 5.2,  b: 9.2,  f: correr },
-  { a: 9.2,  b: 12.4, f: olaVuelve },
-  { a: 12.4, b: 18.1, f: fecha },
-  { a: 18.1, b: 22.4, f: pueblo },
-  { a: 22.4, b: 24.8, f: casas },
-  { a: 24.8, b: 28.3, f: palabraMaremoto },
-  { a: 28.3, b: 33.0, f: terremoto },
-  { a: 33.0, b: 36.2, f: epicentro },
-  { a: 36.2, b: 40.0, f: marSeAleja },
-  { a: 40.0, b: 43.4, f: olaEntra },
-  { a: 43.4, b: 47.4, f: conteo },
-  { a: 47.4, b: 52.9, f: archivo },
-  { a: 52.9, b: 55.9, f: seDiscute },
-  { a: 55.9, b: 60.2, f: matancita },
-  { a: 60.2, b: 64.0, f: ultimo },
-  { a: 64.0, b: 69.5, f: cierrePregunta },
-  { a: 69.5, b: 999,  f: cta },
+  { a: 0.00,  b: 4.10,  f: gancho,          chip: null },
+  { a: 4.10,  b: 6.02,  f: puertaCierra,    chip: null },
+  { a: 6.02,  b: 8.30,  f: reglaViejos,     chip: null },
+  { a: 8.30,  b: 10.45, f: lodejanMirando,  chip: null },
+  { a: 10.45, b: 14.48, f: presentaDueno,   chip: null },
+  { a: 14.48, b: 19.36, f: calleLasDamas,   chip: null },
+  { a: 19.36, b: 21.52, f: fachadaNoche,    chip: null },
+  { a: 21.52, b: 26.28, f: ganoLaB,         chip: null },
+  { a: 26.28, b: 28.08, f: llamaBaja,       chip: null },
+  { a: 28.08, b: 30.30, f: empujaPuerta,    chip: null },
+  { a: 30.30, b: 32.62, f: senalaLapida,    chip: null },
+  { a: 32.62, b: 34.70, f: elNombre,        chip: null },
+  { a: 34.70, b: 38.90, f: esaMujerExistio, chip: null },
+  { a: 38.90, b: 42.95, f: anio1845,        chip: null },
+  { a: 42.95, b: 47.70, f: dijoQueNo,       chip: null },
+  { a: 47.70, b: 53.55, f: dosLapidas,      chip: null },
+  { a: 53.55, b: 57.52, f: nombrame,        chip: null },
+  { a: 57.52, b: 61.33, f: sePuertaAbre,    chip: null },
+  { a: 61.33, b: 63.74, f: leyendaVsDato,   chip: null },
+  { a: 63.74, b: 67.02, f: laProvincia,     chip: null },
+  { a: 67.02, b: 70.28, f: cambioDeNombre,  chip: null },
+  { a: 70.28, b: 99.00, f: panteonDeDia,    chip: null },
 ];
 
 module.exports = { SHOTS, W, H, G };

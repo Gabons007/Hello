@@ -81,7 +81,9 @@ function drawSubs(ctx, t) {
   }
 }
 
-function drawChip(ctx, t) {
+function drawChip(ctx, t, text) {
+  if (!text) return;
+  const CHIP = text;
   const size = 34;
   ctx.font = `700 ${size}px Poppins`;
   const tw = ctx.measureText(CHIP).width;
@@ -126,7 +128,7 @@ for (let f = F0; f < F1; f++) {
     ctx.fillRect(0, 0, W, H);
   }
 
-  drawChip(ctx, t);
+  drawChip(ctx, t, shot.chip === undefined ? CHIP : shot.chip);
   drawSubs(ctx, t);
   ctx.restore();
 
