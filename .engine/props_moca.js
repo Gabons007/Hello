@@ -84,6 +84,14 @@ function cruzMadera(ctx, x, yBase, s, opt = {}) {
     ctx.strokeStyle = 'rgba(58,78,48,0.6)'; ctx.lineWidth = 4 * s;
     ctx.beginPath(); ctx.moveTo(x - bw / 2 + 6 * s, yBase - h + 32 * s); ctx.lineTo(x - bw / 2 + 18 * s, yBase - h + 42 * s); ctx.stroke();
   }
+  if (opt.placaVacia) {
+    const py = yBase - h + 72 * s;
+    ctx.beginPath(); rr(ctx, x - 44 * s, py - 14 * s, 88 * s, 28 * s, 5 * s);
+    fs(ctx, '#d8d2c6', 4.5 * s);
+    // la plaquita está en blanco: no hay nombre que leer
+    ctx.strokeStyle = 'rgba(70,86,56,0.45)'; ctx.lineWidth = 3 * s; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x - 28 * s, py + 2 * s); ctx.lineTo(x + 10 * s, py - 2 * s); ctx.stroke();
+  }
   if (opt.nombre) {
     const py = yBase - h + 72 * s, sz = Math.round(17 * s);
     ctx.save();
