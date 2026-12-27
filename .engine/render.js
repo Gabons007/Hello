@@ -29,7 +29,7 @@ for (const seg of ALIGN.segs) {
     const trial = [...cur, w];
     meas.font = `700 ${SUB_SIZE}px Poppins`;
     const width = trial.map(x => meas.measureText(x.w).width).reduce((a, b) => a + b, 0)
-                + (trial.length - 1) * 16;
+                + (trial.length - 1) * 22;
     if (cur.length >= 4 || (cur.length && width > SUB_MAX_W)) { flush(); cur = [w]; }
     else cur = trial;
   }
@@ -53,12 +53,12 @@ function drawSubs(ctx, t) {
   let size = SUB_SIZE;
   ctx.font = `700 ${size}px Poppins`;
   let widths = g.map(x => ctx.measureText(x.w).width);
-  let total = widths.reduce((a, b) => a + b, 0) + (g.length - 1) * 16;
+  let total = widths.reduce((a, b) => a + b, 0) + (g.length - 1) * 22;
   while (total > 640 && size > 36) {
     size -= 2;
     ctx.font = `700 ${size}px Poppins`;
     widths = g.map(x => ctx.measureText(x.w).width);
-    total = widths.reduce((a, b) => a + b, 0) + (g.length - 1) * 16;
+    total = widths.reduce((a, b) => a + b, 0) + (g.length - 1) * 22;
   }
   let x = W / 2 - total / 2;
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
@@ -77,7 +77,7 @@ function drawSubs(ctx, t) {
     ctx.fillStyle = active ? '#ffd84d' : '#ffffff';
     ctx.fillText(w.w, 0, 0);
     ctx.restore();
-    x += widths[i] + 16;
+    x += widths[i] + 22;
   }
 }
 
