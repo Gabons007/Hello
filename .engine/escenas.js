@@ -384,12 +384,28 @@ function botonesAB(ctx, kA, kB) {
   if (kB > 0.01) {
     ctx.save(); ctx.globalAlpha = kB;
     ctx.translate(0, (1 - kB) * 30);
-    tarjeta(ctx, 360, 1205, 660, 'B', 'Andrea busca al curandero del pueblo', '#3f7fc4');
+    tarjeta(ctx, 360, 1205, 660, 'B', 'Andrea busca al curandero', '#3f7fc4');
     ctx.restore();
   }
 }
 
-// =============================== 24. opción A
+// =============================== 24. la pregunta, antes de las opciones
+function quePasaAhora(ctx, t, lt, d) {
+  Q.cuarto(ctx, W, H, 700, {});
+  ctx.save(); ctx.globalAlpha = 0.7;
+  Q.cama(ctx, 390, 880, 1.15);
+  M.cruzMadera(ctx, 470, 806, 1.7, { estado: 'vieja', rot: 0.2, glow: true });
+  ctx.restore();
+  ctx.fillStyle = 'rgba(16,9,32,0.55)'; ctx.fillRect(0, 0, W, H);
+  const k = ease(clamp(lt / 0.35, 0, 1));
+  ctx.save(); ctx.globalAlpha = k; ctx.translate(0, (1 - k) * 22);
+  P.labelChip(ctx, '¿QUÉ HACE ANDREA?', 360, 430, { size: 48,
+    bg: 'rgba(255,216,77,0.97)', fg: '#1c1030' });
+  ctx.restore();
+  P.vignette(ctx, W, H, 0.52);
+}
+
+// =============================== 25. opción A
 function opcionA(ctx, t, lt, d) {
   cementerioNoche(ctx, { hor: 450 });
   P.fog(ctx, W, H, t, 0.12);
@@ -461,47 +477,48 @@ function llamadas(ctx, t, lt, d) {
   ctx.fillStyle = 'rgba(14,8,28,0.76)'; ctx.fillRect(0, 0, W, H);
 
   // rótulo fijo de la serie, arriba del todo
-  P.labelChip(ctx, 'ANDREA, LA DE MOCA · PARTE 3 DE 4', 360, 170, { size: 30,
+  P.labelChip(ctx, 'ANDREA, LA DE MOCA · PARTE 3 DE 5', 360, 170, { size: 30,
     bg: 'rgba(255,216,77,0.97)', fg: '#1c1030' });
 
   filaLlamada(ctx, 360, 320, 620, 'bocadillo', 'COMENTA A o B',
-    'tu voto decide el final', ease(clamp((lt - 0.4) / 0.5, 0, 1)));
+    'tu voto decide lo que pasa mañana', ease(clamp((lt - 0.4) / 0.5, 0, 1)));
   filaLlamada(ctx, 360, 450, 620, 'flecha', 'MÁNDASELO',
     'al que duerme con la puerta trabada', ease(clamp((lt - 3.4) / 0.5, 0, 1)));
   filaLlamada(ctx, 360, 580, 620, 'mas', 'SÍGUEME',
-    'el final, mañana', ease(clamp((lt - 6.3) / 0.5, 0, 1)));
+    'mañana, la parte 4', ease(clamp((lt - 6.3) / 0.5, 0, 1)));
   botonesAB(ctx, 1, 1);
   P.vignette(ctx, W, H, 0.42);
 }
 
 // ------------------------------------------------------------- montaje
 const SHOTS = [
-  { a: 0.00,  b: 2.58,  f: ganchoCruzClavada, chip: null },
-  { a: 2.58,  b: 5.52,  f: ahoraEnLaPuerta,   chip: null },
-  { a: 5.52,  b: 8.88,  f: abreYNoHayNadie,   chip: null },
-  { a: 8.88,  b: 13.04, f: laCruzEnElEscalon, chip: null },
-  { a: 13.04, b: 16.80, f: quienEsAndrea,     chip: 'LEYENDA' },
-  { a: 16.80, b: 19.30, f: elEntierro,        chip: null },
-  { a: 19.30, b: 21.84, f: sinSuCruz,         chip: null },
-  { a: 21.84, b: 26.02, f: laTumbaDeAlLado,   chip: null },
-  { a: 26.02, b: 30.40, f: arrancaYClava,     chip: null },
-  { a: 30.40, b: 33.82, f: tocaronAtras,      chip: null },
-  { a: 33.82, b: 37.36, f: ganoLaA,           chip: null },
-  { a: 37.36, b: 40.00, f: friaYMojada,       chip: null },
-  { a: 40.00, b: 42.40, f: detrasDelTanque,   chip: null },
-  { a: 42.40, b: 47.14, f: laRegla,           chip: 'LEYENDA' },
-  { a: 47.14, b: 51.50, f: conLaMano,         chip: 'LEYENDA' },
-  { a: 51.50, b: 54.40, f: yAlQueNo,          chip: null },
-  { a: 54.40, b: 57.58, f: laMuchacha,        chip: 'LEYENDA' },
-  { a: 57.58, b: 62.40, f: noEraEpilepsia,    chip: 'LEYENDA' },
-  { a: 62.40, b: 64.38, f: elCurandero,       chip: 'LEYENDA' },
-  { a: 64.38, b: 69.60, f: laPelicula,        chip: 'DATO REAL' },
-  { a: 69.60, b: 74.80, f: rodadaEnMoca,      chip: 'DATO REAL' },
-  { a: 74.80, b: 78.00, f: elTanqueVacio,     chip: null },
-  { a: 78.00, b: 81.27, f: enSuCama,          chip: null },
-  { a: 81.27, b: 85.00, f: opcionA,           chip: null },
-  { a: 85.00, b: 88.30, f: opcionB,           chip: null },
-  { a: 88.30, b: 199.0, f: llamadas,          chip: null },
+  { a: 0.00,  b: 2.72,  f: ganchoCruzClavada, chip: null },
+  { a: 2.72,  b: 5.76,  f: ahoraEnLaPuerta,   chip: null },
+  { a: 5.76,  b: 9.20,  f: abreYNoHayNadie,   chip: null },
+  { a: 9.20,  b: 13.44, f: laCruzEnElEscalon, chip: null },
+  { a: 13.44, b: 17.28, f: quienEsAndrea,     chip: 'LEYENDA' },
+  { a: 17.28, b: 19.80, f: elEntierro,        chip: null },
+  { a: 19.80, b: 22.04, f: sinSuCruz,         chip: null },
+  { a: 22.04, b: 26.02, f: laTumbaDeAlLado,   chip: null },
+  { a: 26.02, b: 30.48, f: arrancaYClava,     chip: null },
+  { a: 30.48, b: 34.16, f: tocaronAtras,      chip: null },
+  { a: 34.16, b: 37.84, f: ganoLaA,           chip: null },
+  { a: 37.84, b: 40.50, f: friaYMojada,       chip: null },
+  { a: 40.50, b: 43.04, f: detrasDelTanque,   chip: null },
+  { a: 43.04, b: 47.64, f: laRegla,           chip: 'LEYENDA' },
+  { a: 47.64, b: 52.08, f: conLaMano,         chip: 'LEYENDA' },
+  { a: 52.08, b: 55.20, f: yAlQueNo,          chip: null },
+  { a: 55.20, b: 58.10, f: laMuchacha,        chip: 'LEYENDA' },
+  { a: 58.10, b: 62.72, f: noEraEpilepsia,    chip: 'LEYENDA' },
+  { a: 62.72, b: 64.64, f: elCurandero,       chip: 'LEYENDA' },
+  { a: 64.64, b: 69.60, f: laPelicula,        chip: 'DATO REAL' },
+  { a: 69.60, b: 74.24, f: rodadaEnMoca,      chip: 'DATO REAL' },
+  { a: 74.24, b: 77.28, f: elTanqueVacio,     chip: null },
+  { a: 77.28, b: 80.64, f: enSuCama,          chip: null },
+  { a: 80.64, b: 82.20, f: quePasaAhora,      chip: null },
+  { a: 82.20, b: 85.12, f: opcionA,           chip: null },
+  { a: 85.12, b: 87.84, f: opcionB,           chip: null },
+  { a: 87.84, b: 199.0, f: llamadas,          chip: null },
 ];
 
 module.exports = { SHOTS, W, H, G };
