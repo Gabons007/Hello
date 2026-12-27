@@ -477,7 +477,7 @@ function llamadas(ctx, t, lt, d) {
   ctx.fillStyle = 'rgba(14,8,28,0.76)'; ctx.fillRect(0, 0, W, H);
 
   // rótulo fijo de la serie, arriba del todo
-  P.labelChip(ctx, 'ANDREA, LA DE MOCA · PARTE 3 DE 5', 360, 170, { size: 30,
+  P.labelChip(ctx, 'ANDREA, LA DE MOCA · PARTE 3', 360, 170, { size: 30,
     bg: 'rgba(255,216,77,0.97)', fg: '#1c1030' });
 
   filaLlamada(ctx, 360, 320, 620, 'bocadillo', 'COMENTA A o B',
@@ -485,7 +485,7 @@ function llamadas(ctx, t, lt, d) {
   filaLlamada(ctx, 360, 450, 620, 'flecha', 'MÁNDASELO',
     'al que duerme con la puerta trabada', ease(clamp((lt - 3.4) / 0.5, 0, 1)));
   filaLlamada(ctx, 360, 580, 620, 'mas', 'SÍGUEME',
-    'mañana, la parte 4', ease(clamp((lt - 6.3) / 0.5, 0, 1)));
+    'para más leyendas', ease(clamp((lt - 6.3) / 0.5, 0, 1)));
   botonesAB(ctx, 1, 1);
   P.vignette(ctx, W, H, 0.42);
 }
