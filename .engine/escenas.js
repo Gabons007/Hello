@@ -1,14 +1,15 @@
 'use strict';
-// Andrea, la de Moca — Parte 2: la advertencia del papá, el novenario
-// y la puerta de atrás. Planos propios, ninguno reutilizado de la parte 1.
+// Andrea, la de Moca — Parte 3: la cruz vuelve sola.
+// Planos propios de esta parte; ninguno repetido de la parte 1 ni de la 2.
 const A = require('./art.js');
 const P = require('./props.js');
 const M = require('./props_moca.js');
 const N = require('./props_novenario.js');
+const Q = require('./props_moca_p3.js');
 const { C } = A;
 
 const W = 720, H = 1280, G = 793;   // G = línea de suelo (62% de la altura)
-const Y1 = 824, Y2 = 648;           // apoyo de primer plano y de segunda fila
+const Y1 = 824, Y2 = 648;
 const ease = (x) => x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -19,22 +20,17 @@ function pushIn(ctx, lt, dur, from, to, cx, cy) {
   ctx.translate(-(cx == null ? W / 2 : cx), -(cy == null ? H * 0.42 : cy));
 }
 
-// ---------------------------------------------------------- fondos base
-function campoSanto(ctx, t, opt = {}) {
-  (opt.noche ? M.nocheCementerio : M.atardecerCementerio)(ctx, W, H);
+// ------------------------------------------------------------- fondos
+function cementerioNoche(ctx, opt = {}) {
+  M.nocheCementerio(ctx, W, H);
   const HOR = opt.hor == null ? 452 : opt.hor;
-  P.mountain(ctx, 150, HOR, 460, 160, opt.noche ? '#2b1e4e' : '#4e3a6b');
-  P.mountain(ctx, 580, HOR, 400, 128, opt.noche ? '#241a44' : '#453263');
-  if (opt.casas !== false) {
-    M.casaCampo(ctx, 92, HOR, 0.58, { col: '#5a4b7d', techo: '#7a4047' });
-    M.casaCampo(ctx, 626, HOR, 0.5, { col: '#534573', techo: '#6f3b43' });
-  }
-  M.verjaCementerio(ctx, W, HOR, { h: 108, col: opt.noche ? '#3c3159' : '#4b3f6b' });
+  P.mountain(ctx, 150, HOR, 460, 160, '#2b1e4e');
+  P.mountain(ctx, 580, HOR, 400, 128, '#241a44');
+  if (opt.verja !== false) M.verjaCementerio(ctx, W, HOR, { h: 108, col: '#3c3159' });
   M.tierra(ctx, W, H, HOR, opt.suelo || {});
-  if (opt.arbol !== false) M.arbolSeco(ctx, 648, HOR + 76, 1.0, { col: opt.noche ? '#2a1e38' : '#3a2a46' });
+  if (opt.arbol !== false) M.arbolSeco(ctx, 660, HOR + 78, 1.0, { col: '#2a1e38' });
 }
 
-// Día nublado del entierro, sin la verja: patio del campo santo visto de cerca.
 function campoDia(ctx, opt = {}) {
   M.diaNublado(ctx, W, H);
   const HOR = opt.hor == null ? 470 : opt.hor;
@@ -42,366 +38,327 @@ function campoDia(ctx, opt = {}) {
   P.mountain(ctx, 600, HOR, 400, 118, '#9387b5');
   if (opt.verja !== false) M.verjaCementerio(ctx, W, HOR, { h: 100, col: '#6a5c8c' });
   M.tierra(ctx, W, H, HOR, { col: '#7a5a46', grass: '#5c6d4a' });
-  if (opt.arbol) M.arbolSeco(ctx, 650, HOR + 70, 0.95, { col: '#4e3f5e' });
 }
 
-// Pala de echar tierra.
-function pala(ctx, x, yBase, s, rot) {
-  ctx.save(); ctx.translate(x, yBase); ctx.rotate(rot || -0.5);
-  ctx.beginPath(); A.rr(ctx, -6 * s, -120 * s, 12 * s, 96 * s, 5 * s); A.fs(ctx, '#9a6a3c', 4.5 * s);
-  ctx.beginPath(); A.rr(ctx, -22 * s, -30 * s, 44 * s, 52 * s, 9 * s); A.fs(ctx, '#9aa2b1', 5 * s);
-  ctx.restore();
+// rótulo de plano, siempre arriba para no tapar caras
+function rot(ctx, texto, y, opt = {}) {
+  P.labelChip(ctx, texto, 360, y == null ? 200 : y, Object.assign({ size: 36 }, opt));
 }
 
-// ----------------------------------------------------- 1. gancho (pregunta)
-function gancho(ctx, t, lt, d) {
-  campoDia(ctx, { arbol: true });
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.1, 300, 640);
-  M.tumba(ctx, 262, Y1, 2.0, { cruz: 'vieja', sucia: true });
-  M.andrea(ctx, { x: 552, y: Y1 + 8, s: 1.85, mood: 'surprise', t });
+// ============================================================ 1. GANCHO
+// La cruz clavada en la tumba de la mamá, de noche. Plano sostenido.
+function ganchoCruzClavada(ctx, t, lt, d) {
+  cementerioNoche(ctx, { hor: 470 });
+  P.fog(ctx, W, H, t, 0.12);
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.12, 360, 700);
+  M.tumba(ctx, 360, Y1 + 30, 2.2, { cruz: 'vieja', glowCruz: true });
   ctx.restore();
-  P.labelChip(ctx, 'LA TUMBA QUE NADIE TOCA', 360, 268, { size: 33, bg: 'rgba(192,52,44,0.95)' });
-  P.vignette(ctx, W, H, 0.45);
-}
-
-// -------------------------------------------- 2. el papá prohíbe acercarse
-function prohibeAcercarse(ctx, t, lt, d) {
-  campoDia(ctx, { verja: false });
-  ctx.save(); pushIn(ctx, lt, d, 1.04, 1.0, 360, 680);
-  M.andrea(ctx, { x: 136, y: Y1 + 10, s: 1.5, mood: 'sad', t });
-  A.person(ctx, { x: 436, y: Y1 + 10, s: 1.9, shirt: '#2f3a52', pants: '#22283a',
-                  skin: C.skin[2], hair: '#241326', mood: 'angry', pose: 'point', t });
-  ctx.restore();
-  P.labelChip(ctx, 'SU PAPÁ', 466, 214, { size: 30, bg: 'rgba(255,216,77,0.95)', fg: '#1c1030' });
-  P.labelChip(ctx, '«NI TE ACERQUES»', 360, 300, { size: 36, bg: 'rgba(192,52,44,0.95)' });
-  P.vignette(ctx, W, H, 0.45);
-}
-
-// ----------------------------------------------- 3. quién es Andrea (de perfil)
-function quienEsAndrea(ctx, t, lt, d) {
-  campoDia(ctx, {});
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.07, 400, 660);
-  M.tumba(ctx, 120, Y2 + 30, 0.78, { cruz: 'buena', flores: true });
-  M.tumba(ctx, 614, Y2 + 30, 0.78, { cruz: 'buena' });
-  M.andrea(ctx, { x: 372, y: Y1 + 10, s: 2.5, mood: 'sad', t });
-  ctx.restore();
-  P.labelChip(ctx, 'ANDREA', 360, 206, { size: 44, bg: 'rgba(255,216,77,0.95)', fg: '#1c1030' });
-  P.labelChip(ctx, '10 años', 360, 286, { size: 30 });
-  P.vignette(ctx, W, H, 0.42);
-}
-
-// --------------------------------------------------- 4. dónde queda: el Cibao
-function elCibao(ctx, t, lt, d) {
-  M.diaNublado(ctx, W, H);
-  const HOR = 520;
-  P.mountain(ctx, 110, HOR, 520, 210, '#6f6296');
-  P.mountain(ctx, 420, HOR, 460, 178, '#7d6fa3');
-  P.mountain(ctx, 660, HOR, 380, 150, '#8a7cae');
-  M.tierra(ctx, W, H, HOR, { col: '#7d6248', grass: '#5f7149' });
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.05, 360, 700);
-  M.casaCampo(ctx, 168, Y2 + 70, 0.92, { col: '#6a5a8e', techo: '#8a4a52' });
-  M.casaCampo(ctx, 436, Y2 + 96, 1.12, { col: '#5e4f7e', techo: '#7a4047' });
-  M.casaCampo(ctx, 646, Y2 + 60, 0.78, { col: '#6f5f93', techo: '#8a4a52' });
-  ctx.restore();
-  P.labelChip(ctx, 'MOCA', 360, 212, { size: 44, bg: 'rgba(255,216,77,0.95)', fg: '#1c1030' });
-  P.labelChip(ctx, 'en el Cibao, al norte del país', 360, 292, { size: 28 });
-  P.vignette(ctx, W, H, 0.38);
-}
-
-// ------------------------------------------- 5. el entierro, de cerca
-function echandoTierra(ctx, t, lt, d) {
-  campoDia(ctx, { verja: false });
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.06, 300, 700);
-  M.fosa(ctx, 236, Y1 + 8, 1.5, { ataud: true });
-  M.dolientes(ctx, [596, 672], Y1 + 10, 1.15, t);
-  A.person(ctx, { x: 452, y: Y1 + 10, s: 1.8, shirt: '#2f3a52', pants: '#22283a',
-                  skin: C.skin[2], hair: '#241326', mood: 'sad', pose: 'point', t });
-  pala(ctx, 356, Y1 + 6, 1.15, -0.42);
-  ctx.restore();
-  P.labelChip(ctx, 'HOY ENTERRARON AL ABUELO', 360, 272, { size: 31 });
-  P.vignette(ctx, W, H, 0.45);
-}
-
-// --------------------------------- 6. la tumba de la mamá se quedó sin cruz
-function seQuedoSinCruz(ctx, t, lt, d) {
-  campoDia(ctx, { verja: false });
-  ctx.save(); pushIn(ctx, lt, d, 1.1, 1.26, 360, 760);
-  M.tumba(ctx, 360, Y1, 2.25, { cruz: 'falta', glow: true });
-  ctx.restore();
-  P.labelChip(ctx, 'LA TUMBA DE SU MAMÁ', 360, 212, { size: 33 });
-  P.labelChip(ctx, 'SE QUEDÓ SIN CRUZ', 360, 292, { size: 36, bg: 'rgba(192,52,44,0.96)' });
-  P.vignette(ctx, W, H, 0.48);
-}
-
-// ----------------------------------------------------- 7. ganó la opción B
-function ganoLaB(ctx, t, lt, d) {
-  campoDia(ctx, { verja: false, arbol: true });
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.04, 360, 680);
-  M.tumba(ctx, 164, Y1, 1.2, { cruz: 'falta' });
-  M.andrea(ctx, { x: 420, y: Y1 + 10, s: 1.9, pose: 'walk', mood: 'sad', t });
-  ctx.restore();
-  ctx.fillStyle = 'rgba(18,10,36,0.6)'; ctx.fillRect(0, 0, W, H);
-  const k = ease(clamp(lt / 0.45, 0, 1));
-  ctx.save(); ctx.globalAlpha = k;
-  P.labelChip(ctx, 'USTEDES VOTARON', 360, 214, { size: 32 });
-  ctx.restore();
-  ctx.save(); ctx.globalAlpha = ease(clamp((lt - 0.7) / 0.45, 0, 1));
-  tarjeta(ctx, 360, 320, 600, 'B', 'Buscar a su papá', '#3f7fc4', true);
-  ctx.restore();
-  P.vignette(ctx, W, H, 0.4);
-}
-
-// ------------------------------------------ 8. Andrea se lo dice a su papá
-function seLoDice(ctx, t, lt, d) {
-  campoDia(ctx, { verja: false });
-  ctx.save(); pushIn(ctx, lt, d, 1.02, 1.09, 400, 740);
-  M.fosa(ctx, 112, Y1 + 6, 1.0);
-  A.person(ctx, { x: 318, y: Y1 + 10, s: 2.05, shirt: '#2f3a52', pants: '#22283a',
-                  skin: C.skin[2], hair: '#241326', mood: 'sad', pose: 'stand', t });
-  M.andrea(ctx, { x: 536, y: Y1 + 10, s: 1.9, pose: 'alcanzaIzq', mood: 'sad', t });
-  ctx.restore();
-  P.labelChip(ctx, 'SE LO DICE', 360, 182, { size: 36 });
-  P.vignette(ctx, W, H, 0.45);
-}
-
-// ---------------------------------- 9. lo único que el papá le advierte
-function laAdvertencia(ctx, t, lt, d) {
-  campoDia(ctx, { verja: false, arbol: true });
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.08, 400, 700);
-  M.tumba(ctx, 106, Y2 + 54, 1.0, { cruz: 'vieja', sucia: true });
-  A.person(ctx, { x: 374, y: Y1 + 10, s: 2.0, shirt: '#2f3a52', pants: '#22283a',
-                  skin: C.skin[2], hair: '#241326', mood: 'angry', pose: 'point', t });
-  M.andrea(ctx, { x: 622, y: Y1 + 10, s: 1.55, mood: 'fear', t });
-  ctx.restore();
-  P.labelChip(ctx, 'LO ÚNICO QUE LE ADVIERTE', 360, 216, { size: 31 });
-  P.labelChip(ctx, '«DE ESA, NI TE ACERQUES»', 360, 296, { size: 31, bg: 'rgba(192,52,44,0.95)' });
-  P.vignette(ctx, W, H, 0.46);
-}
-
-// --------------------------------------------- 10. la tumba vieja de al lado
-function laTumbaVieja(ctx, t, lt, d) {
-  campoDia(ctx, { verja: true, arbol: true });
-  ctx.save(); pushIn(ctx, lt, d, 1.02, 1.14, 330, 700);
-  M.tumba(ctx, 318, Y1, 2.05, { cruz: 'vieja', sucia: true, glow: true });
-  ctx.restore();
-  P.labelChip(ctx, 'LA TUMBA VIEJA DE AL LADO', 360, 274, { size: 31 });
+  rot(ctx, 'ANOCHE, EN EL CEMENTERIO', 190);
   P.vignette(ctx, W, H, 0.5);
 }
 
-// ------------------------------------------------ 11. ¿y por qué de esa no?
-function porQueDeEsaNo(ctx, t, lt, d) {
-  campoDia(ctx, { verja: false });
-  ctx.save(); pushIn(ctx, lt, d, 1.06, 1.18, 360, 700);
-  M.andrea(ctx, { x: 360, y: Y1 + 16, s: 2.9, mood: 'surprise', t });
+// ============================== 2. la misma cruz, en la puerta de la casa
+function ahoraEnLaPuerta(ctx, t, lt, d) {
+  Q.patioNoche(ctx, W, H, 560);
+  ctx.save(); pushIn(ctx, lt, d, 1.14, 1.0, 300, 740);
+  Q.paredTrasera(ctx, 360, 740, 1.0, { abierta: 0 });
+  M.cruzMadera(ctx, 372, 768, 1.25, { estado: 'vieja', rot: 0.4, glow: true });
   ctx.restore();
-  ctx.fillStyle = 'rgba(18,10,36,0.42)'; ctx.fillRect(0, 0, W, H);
-  P.labelChip(ctx, '¿Y POR QUÉ DE ESA NO?', 360, 280, { size: 38,
-    bg: 'rgba(255,216,77,0.97)', fg: '#1c1030' });
+  rot(ctx, 'LA MISMA CRUZ', 190, { bg: 'rgba(255,216,77,0.97)', fg: '#1c1030' });
   P.vignette(ctx, W, H, 0.5);
 }
 
-// ---------------------------------------------------- 12. esa tumba no tiene nombre
-function sinNombre(ctx, t, lt, d) {
-  campoSanto(ctx, t, { noche: true, casas: false, arbol: false });
-  ctx.save(); pushIn(ctx, lt, d, 1.04, 1.18, 360, 680);
-  M.cruzMadera(ctx, 360, Y1, 3.0, { estado: 'vieja', placaVacia: true, glow: true });
+// ========================== 3. Andrea abre y no hay nadie (desde el patio)
+function abreYNoHayNadie(ctx, t, lt, d) {
+  Q.patioNoche(ctx, W, H, 560);
+  const ab = ease(clamp(lt / 1.1, 0, 1));
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.08, 264, 720);
+  Q.paredTrasera(ctx, 360, 740, 1.0, { abierta: ab });
+  if (ab > 0.45) {
+    ctx.save(); ctx.globalAlpha = ease(clamp((ab - 0.45) / 0.3, 0, 1));
+    M.andrea(ctx, { x: 268, y: 744, s: 1.25, mood: 'fear', t });
+    ctx.restore();
+  }
   ctx.restore();
-  P.labelChip(ctx, 'SIN NOMBRE', 360, 284, { size: 44, bg: 'rgba(192,52,44,0.96)' });
-  P.fog(ctx, W, H, t, 0.14);
-  P.vignette(ctx, W, H, 0.54);
-}
-
-// ---------------------------------------------------- 13. nadie la limpia
-function nadieLaLimpia(ctx, t, lt, d) {
-  campoSanto(ctx, t, { noche: true, casas: false, arbol: true });
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.08, 330, 700);
-  M.tumba(ctx, 300, Y1, 1.9, { cruz: 'vieja', sucia: true });
-  // la cubeta volcada y la brocha seca, lejos y sin usar
-  ctx.save();
-  ctx.translate(596, Y1); ctx.rotate(1.35); ctx.translate(-596, -Y1);
-  M.cubeta(ctx, 596, Y1, 1.25);
-  ctx.restore();
-  M.brocha(ctx, 520, Y1 + 4, 1.4, 1.5);
-  ctx.restore();
-  P.labelChip(ctx, 'NADIE LA LIMPIA', 360, 282, { size: 38, bg: 'rgba(192,52,44,0.96)' });
-  P.fog(ctx, W, H, t, 0.16);
-  P.vignette(ctx, W, H, 0.55);
-}
-
-// ------------------------------------------------- 14. la regla: devolverla en la mano
-function laRegla(ctx, t, lt, d) {
-  campoSanto(ctx, t, { noche: true, casas: false, arbol: false });
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.1, 380, 680);
-  M.tumba(ctx, 238, Y1, 1.6, { cruz: 'ninguna' });
-  M.andrea(ctx, { x: 500, y: Y1 + 10, s: 2.0, pose: 'alcanzaIzq', mood: 'fear', t });
-  // la cruz en la mano, saliendo hacia la tumba
-  M.cruzMadera(ctx, 352, Y1 - 150, 1.5, { estado: 'vieja', rot: -0.5 });
-  ctx.restore();
-  M.fichaDato(ctx, 360, 250, 640, [
-    'LA REGLA QUE CUENTAN',
-    'Se devuelve con la propia mano',
-  ], { size: 30 });
-  P.fog(ctx, W, H, t, 0.14);
+  rot(ctx, 'NO HABÍA NADIE', 190);
   P.vignette(ctx, W, H, 0.52);
 }
 
-// ---------------------------------------- 15. si no, la viene a buscar
-function laVieneABuscar(ctx, t, lt, d) {
-  M.nocheCementerio(ctx, W, H);
-  const HOR = 468;
-  P.mountain(ctx, 150, HOR, 470, 150, '#241a44');
-  M.tierra(ctx, W, H, HOR, { col: '#4a3326', grass: '#3b4a30' });
-  N.camino(ctx, W, HOR, H, { col: '#5d4232' });
-  const k = ease(clamp(lt / Math.max(d, 0.01), 0, 1));
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.1, 360, 700);
-  N.casaNoche(ctx, 364, HOR + 96, 0.9, t);
-  N.figuraSombra(ctx, 360, 906 + 118 * k, 1.1 + 0.5 * k, k);
+// ================================ 4. la cruz en el escalón, muy de cerca
+function laCruzEnElEscalon(ctx, t, lt, d) {
+  Q.patioNoche(ctx, W, H, 430, { suelo: '#45301f' });
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.16, 330, 620);
+  // escalón grande en primer plano
+  ctx.beginPath(); A.rr(ctx, 60, 700, 600, 90, 12); A.fs(ctx, '#9a9388', 6);
+  ctx.beginPath(); A.rr(ctx, 86, 716, 548, 24, 8); A.fs(ctx, '#857e74', 0);
+  M.cruzMadera(ctx, 330, 712, 2.5, { estado: 'vieja', rot: 0.3 });
+  // tierra desparramada
+  for (let i = 0; i < 16; i++) {
+    const x = 230 + ((i * 47) % 250), y = 700 + ((i * 29) % 70);
+    A.ell(ctx, x, y, 7 + (i % 3) * 3, 5, 'rgba(74,47,36,0.9)', 0);
+  }
   ctx.restore();
-  P.labelChip(ctx, 'SI NO, LA VIENE A BUSCAR', 360, 284, { size: 34, bg: 'rgba(192,52,44,0.96)' });
-  P.fog(ctx, W, H, t, 0.2);
-  P.vignette(ctx, W, H, 0.58);
+  rot(ctx, 'TIERRA DE CEMENTERIO', 190, { bg: 'rgba(255,216,77,0.97)', fg: '#1c1030' });
+  P.vignette(ctx, W, H, 0.5);
 }
 
-// ------------------------------------------------- 16. dato real: el novenario
-function elNovenario(ctx, t, lt, d) {
+// ======================================= 5. quién es Andrea y dónde queda
+function quienEsAndrea(ctx, t, lt, d) {
   M.nocheCementerio(ctx, W, H);
-  const HOR = 560;
-  M.tierra(ctx, W, H, HOR, { col: '#4e3a2c', grass: '#415235' });
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.05, 360, 640);
-  N.casaNoche(ctx, 360, HOR + 60, 0.86, t);
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.05, 360, 560);
+  M.islaMoca(ctx, 360, 430, 1.45, { col: '#6a5a92', pin: 'MOCA' });
   ctx.restore();
-  M.fichaDato(ctx, 360, 250, 650, [
-    'EL NOVENARIO',
-    'Al enterrar a alguien, la familia',
-    'reza nueve días seguidos',
-  ], { size: 29, acento: '#6ee7a0' });
+  M.andrea(ctx, { x: 360, y: Y1 + 40, s: 2.0, mood: 'calm', t });
+  P.labelChip(ctx, 'ANDREA · 10 AÑOS', 360, 196, { size: 38,
+    bg: 'rgba(255,216,77,0.97)', fg: '#1c1030' });
+  P.labelChip(ctx, 'MOCA, EL CIBAO', 360, 262, { size: 32 });
   P.vignette(ctx, W, H, 0.42);
 }
 
-// ------------------------------------------------- 17. nueve noches seguidas
-function nueveNoches(ctx, t, lt, d) {
-  N.interiorCasa(ctx, W, H, 646, {});
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.06, 360, 720);
-  N.rosario(ctx, 360, 456, 1.4);
-  N.nueveVelones(ctx, 372, Y1 + 6, 1.06, t, 1);
+// =============================== 6. el entierro del abuelo, de día
+function elEntierro(ctx, t, lt, d) {
+  campoDia(ctx, { hor: 470 });
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.07, 360, 640);
+  M.fosa(ctx, 330, Y1 + 10, 1.5);
+  M.dolientes(ctx, [160, 236, 500, 576], Y1 - 10, 1.25, t);
   ctx.restore();
-  M.fichaDato(ctx, 360, 250, 620, [
-    'NUEVE DÍAS SEGUIDOS',
-    'Esta es la primera noche',
-  ], { size: 30, acento: '#6ee7a0' });
-  P.vignette(ctx, W, H, 0.44);
+  rot(ctx, 'EL DÍA DEL ENTIERRO DEL ABUELO', 180, { size: 31 });
+  P.vignette(ctx, W, H, 0.34);
 }
 
-// ------------------------------------- 18. se reza en voz alta y se da de comer
-function rezoYComida(ctx, t, lt, d) {
-  N.interiorCasa(ctx, W, H, 540, {});
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.05, 360, 740);
-  N.mesaComida(ctx, 574, Y1 + 24, 1.25);
-  N.rezadores(ctx, [78, 192, 306, 420], Y1 + 24, 1.9, t);
-  M.velon(ctx, 668, Y1 + 20, 1.7, t, 1);
+// =============================== 7. la tumba de la mamá, sin su cruz
+function sinSuCruz(ctx, t, lt, d) {
+  campoDia(ctx, { hor: 470 });
+  ctx.save(); pushIn(ctx, lt, d, 1.02, 1.14, 330, 700);
+  M.tumba(ctx, 330, Y1 + 20, 2.1, { cruz: 'falta', nombre: null, flores: true });
   ctx.restore();
-  P.labelChip(ctx, 'SE REZA EN VOZ ALTA', 360, 214, { size: 32, bg: 'rgba(110,231,160,0.92)', fg: '#1c1030' });
-  P.labelChip(ctx, 'Y SE DA DE COMER', 360, 294, { size: 32 });
-  P.vignette(ctx, W, H, 0.44);
+  rot(ctx, 'LA TUMBA DE SU MAMÁ', 180);
+  P.labelChip(ctx, 'ALGUIEN SE LLEVÓ LA CRUZ', 360, 252, { size: 30,
+    bg: 'rgba(212,73,63,0.95)' });
+  P.vignette(ctx, W, H, 0.38);
 }
 
-// ------------------------------------------------- 19. hoy sigue igual
-function sigueIgual(ctx, t, lt, d) {
-  N.interiorCasa(ctx, W, H, 640, { pared: '#53426e' });
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.08, 360, 660);
-  N.rosario(ctx, 360, 560, 2.2);
+// =============================== 8. la tumba vieja de al lado, sin nombre
+function laTumbaDeAlLado(ctx, t, lt, d) {
+  campoDia(ctx, { hor: 470 });
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.08, 420, 680);
+  M.tumba(ctx, 180, Y1 + 10, 1.4, { cruz: 'falta' });
+  M.tumba(ctx, 470, Y1 + 10, 1.7, { cruz: 'vieja', sucia: true, glowCruz: true });
   ctx.restore();
-  M.fichaDato(ctx, 360, 250, 620, [
-    'HOY SE SIGUE HACIENDO IGUAL',
-  ], { size: 32, acento: '#6ee7a0' });
-  P.vignette(ctx, W, H, 0.44);
+  rot(ctx, 'VIEJA Y SIN NOMBRE', 180);
+  P.labelChip(ctx, 'NADIE LA LIMPIA NUNCA', 360, 252, { size: 30 });
+  P.vignette(ctx, W, H, 0.4);
 }
 
-// ------------------------------- 20. la casa llena de gente, primera noche
-function casaLlena(ctx, t, lt, d) {
-  M.nocheCementerio(ctx, W, H);
-  const HOR = 540;
-  P.mountain(ctx, 130, HOR, 460, 140, '#241a44');
-  M.tierra(ctx, W, H, HOR, { col: '#4a3326', grass: '#3b4a30' });
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.06, 360, 720);
-  N.casaNoche(ctx, 356, Y1 + 10, 1.3, t);
-  N.rezadores(ctx, [86, 646], Y1 + 20, 1.15, t);
-  ctx.restore();
-  P.labelChip(ctx, 'LA PRIMERA DE LAS NUEVE NOCHES', 360, 268, { size: 28 });
-  P.fog(ctx, W, H, t, 0.14);
-  P.vignette(ctx, W, H, 0.5);
-}
-
-// ---------------------------------------- 21. nadie la vio salir
-function nadieLaVioSalir(ctx, t, lt, d) {
-  M.atardecerCementerio(ctx, W, H);
-  const HOR = 486;
-  P.mountain(ctx, 160, HOR, 470, 150, '#4a3663');
-  M.verjaCementerio(ctx, W, HOR, { h: 112, col: '#43375f' });
-  M.tierra(ctx, W, H, HOR, { col: '#6a4a3a', grass: '#4a5c3c' });
-  N.camino(ctx, W, HOR, H, { col: '#7a5a44', ancho: 260 });
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.1, 360, 760);
-  N.casaNoche(ctx, 96, HOR + 26, 0.42, t);
-  M.andrea(ctx, { x: 372, y: Y1 + 14, s: 2.3, pose: 'walk', mood: 'fear', t });
-  ctx.restore();
-  P.labelChip(ctx, 'NADIE LA VIO SALIR', 360, 272, { size: 36, bg: 'rgba(192,52,44,0.95)' });
+// =============================== 9. Andrea arranca y clava (plano bajo)
+function arrancaYClava(ctx, t, lt, d) {
+  cementerioNoche(ctx, { hor: 430, verja: false });
   P.fog(ctx, W, H, t, 0.12);
-  P.vignette(ctx, W, H, 0.5);
-}
-
-// ---------------------------------------- 22. arranca la cruz vieja
-function arrancaLaCruz(ctx, t, lt, d) {
-  campoSanto(ctx, t, { noche: true, casas: false, arbol: true });
-  const k = ease(clamp(lt / Math.max(d, 0.01), 0, 1));
-  ctx.save(); pushIn(ctx, lt, d, 1.08, 1.22, 340, 740);
-  M.tumba(ctx, 262, Y1, 1.75, { cruz: 'ninguna' });
-  M.cruzMadera(ctx, 262, Y1 - 104 - 56 * k, 1.9, { estado: 'vieja', rot: -0.12 - 0.16 * k });
-  M.andrea(ctx, { x: 520, y: Y1 + 12, s: 2.15, pose: 'alcanzaIzq', mood: 'fear', t });
+  ctx.save(); pushIn(ctx, lt, d, 1.1, 1.0, 360, 760);
+  M.tumba(ctx, 250, Y1 + 40, 1.8, { cruz: 'vieja', glowCruz: true });
+  M.andrea(ctx, { x: 500, y: Y1 + 30, s: 2.1, mood: 'fear', t, flip: true });
   ctx.restore();
-  P.labelChip(ctx, 'SALIÓ COMO SI ESTUVIERA FLOJA', 360, 274, { size: 28, bg: 'rgba(192,52,44,0.95)' });
-  P.fog(ctx, W, H, t, 0.18);
-  P.vignette(ctx, W, H, 0.56);
+  rot(ctx, 'ANOCHE SE LA CAMBIÓ', 180);
+  P.vignette(ctx, W, H, 0.48);
 }
 
-// ---------------------------------------- 23. la clava en la tumba de su mamá
-function laClava(ctx, t, lt, d) {
-  campoSanto(ctx, t, { noche: true, casas: false, arbol: false });
-  ctx.save(); pushIn(ctx, lt, d, 1.06, 1.2, 360, 720);
-  M.tumba(ctx, 360, Y1, 2.0, { cruz: 'ninguna' });
-  M.cruzMadera(ctx, 360, Y1 - 92, 2.4, { estado: 'vieja', glow: true });
+// =============================== 10. el rosario y los golpes en la puerta
+function tocaronAtras(ctx, t, lt, d) {
+  N.interiorCasa(ctx, W, H, 640, { pared: '#42325e', top: '#281d41' });
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.06, 300, 640);
+  N.rezadores(ctx, [150, 236, 322], Y1 - 60, 1.05, t, {});
+  N.puerta(ctx, 560, Y1 - 60, 1.0, { abierta: 0 });
+  N.golpes(ctx, 470, Y1 - 300, 1.2, t, 1);
   ctx.restore();
-  P.labelChip(ctx, 'LA CRUZ DEL VECINO', 360, 212, { size: 32, bg: 'rgba(255,216,77,0.95)', fg: '#1c1030' });
-  P.labelChip(ctx, 'EN LA TUMBA DE SU MAMÁ', 360, 292, { size: 31 });
-  P.fog(ctx, W, H, t, 0.16);
-  P.vignette(ctx, W, H, 0.55);
+  rot(ctx, 'A MITAD DEL ROSARIO', 180);
+  P.vignette(ctx, W, H, 0.44);
 }
 
-// ---------------------------------------- 24. tocan la puerta de atrás
-function tocanLaPuerta(ctx, t, lt, d) {
-  N.interiorCasa(ctx, W, H, 660, { pared: '#3e3057', top: '#261c3c' });
+// =============================== 11. ganó la A
+function ganoLaA(ctx, t, lt, d) {
+  N.interiorCasa(ctx, W, H, 640, { pared: '#3c2d58', top: '#241a3a' });
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.05, 360, 620);
+  N.puerta(ctx, 360, Y1 + 30, 1.05, { abierta: ease(clamp((lt - 0.6) / 1.0, 0, 1)) });
+  ctx.restore();
+  ctx.fillStyle = 'rgba(16,9,32,0.5)'; ctx.fillRect(0, 0, W, H);
+  P.labelChip(ctx, 'USTEDES VOTARON', 360, 180, { size: 32 });
+  const k = ease(clamp((lt - 0.3) / 0.5, 0, 1));
+  ctx.save(); ctx.globalAlpha = k;
+  P.bigNumber(ctx, 'A', 360, 350, 200, '#6ee7a0');
+  ctx.restore();
+  P.labelChip(ctx, 'ANDREA ABRIÓ ESA PUERTA', 360, 480, { size: 34,
+    bg: 'rgba(36,70,46,0.96)' });
+  P.vignette(ctx, W, H, 0.46);
+}
+
+// =============================== 12. recoge la cruz: fría y mojada
+function friaYMojada(ctx, t, lt, d) {
+  Q.patioNoche(ctx, W, H, 480, { suelo: '#45301f' });
   ctx.save(); pushIn(ctx, lt, d, 1.04, 1.16, 360, 700);
-  N.puerta(ctx, 360, Y1, 1.5, { abierta: 0 });
-  N.golpes(ctx, 470, Y1 - 240, 1.5, t, ease(clamp((lt - 0.3) / 0.4, 0, 1)));
+  M.cruzMadera(ctx, 470, 790, 1.9, { estado: 'vieja', rot: 0.22, glow: true });
+  M.andrea(ctx, { x: 270, y: 800, s: 2.0, mood: 'fear', t });
+  // gotas de agua escurriendo de la cruz
+  for (let i = 0; i < 5; i++) {
+    const gx = 452 + i * 16, gy = 700 + ((t * 70 + i * 37) % 90);
+    A.ell(ctx, gx, gy, 4, 8, 'rgba(142,200,230,0.85)', 0);
+  }
   ctx.restore();
-  P.labelChip(ctx, 'TOCAN LA PUERTA DE ATRÁS', 360, 276, { size: 32, bg: 'rgba(192,52,44,0.96)' });
-  P.fog(ctx, W, H, t, 0.1);
-  P.vignette(ctx, W, H, 0.55);
-}
-
-// ---------------------------------------- 25. solo Andrea lo oye
-function soloEllaLoOye(ctx, t, lt, d) {
-  N.interiorCasa(ctx, W, H, 600, {});
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.07, 360, 720);
-  N.rezadores(ctx, [66, 150, 234, 318, 402, 486, 654], Y1 + 12, 1.35, t);
-  N.rezadores(ctx, [108, 192, 276, 360, 444, 612], Y2 + 86, 0.95, t);
-  M.andrea(ctx, { x: 566, y: Y1 + 12, s: 1.85, mood: 'fear', t, flip: true });
-  ctx.restore();
-  P.labelChip(ctx, 'TREINTA PERSONAS REZANDO', 360, 214, { size: 31 });
-  P.labelChip(ctx, 'SOLO ELLA LO OYE', 360, 294, { size: 36, bg: 'rgba(192,52,44,0.96)' });
+  rot(ctx, 'FRÍA Y MOJADA', 180, { bg: 'rgba(63,127,196,0.95)' });
   P.vignette(ctx, W, H, 0.5);
 }
 
-// ---------------- botones A y B, salen con la elección y se quedan
+// =============================== 13. la esconde detrás del tanque
+function detrasDelTanque(ctx, t, lt, d) {
+  Q.patioNoche(ctx, W, H, 540);
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.07, 420, 720);
+  Q.paredTrasera(ctx, 150, 720, 0.7, { abierta: 0.25, ventana: false });
+  Q.tanqueAgua(ctx, 470, 800, 1.15);
+  M.cruzMadera(ctx, 568, 790, 1.3, { estado: 'vieja', rot: 0.24 });
+  M.andrea(ctx, { x: 330, y: 800, s: 1.7, mood: 'fear', t, flip: true });
+  ctx.restore();
+  rot(ctx, 'LA ESCONDIÓ EN EL PATIO', 180);
+  P.vignette(ctx, W, H, 0.5);
+}
+
+// =============================== 14. la regla: no se devuelve a escondidas
+function laRegla(ctx, t, lt, d) {
+  cementerioNoche(ctx, { hor: 440 });
+  P.fog(ctx, W, H, t, 0.12);
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.06, 360, 620);
+  M.tumba(ctx, 360, Y1 + 20, 1.7, { cruz: 'falta', sucia: true });
+  ctx.restore();
+  ctx.fillStyle = 'rgba(16,9,32,0.52)'; ctx.fillRect(0, 0, W, H);
+  M.fichaDato(ctx, 360, 420, 612, [
+    'CUENTAN LOS VIEJOS DE MOCA',
+    'Una cruz robada no se devuelve',
+    'a escondidas.',
+  ], { size: 31 });
+  P.vignette(ctx, W, H, 0.46);
+}
+
+// =============================== 15. hay que ponerla con la mano
+function conLaMano(ctx, t, lt, d) {
+  cementerioNoche(ctx, { hor: 430, verja: false });
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.1, 300, 700);
+  M.tumba(ctx, 250, Y1 + 30, 1.7, { cruz: 'falta', sucia: true });
+  M.cruzMadera(ctx, 250, 740, 1.5, { estado: 'vieja', rot: -0.08, glow: true });
+  M.andrea(ctx, { x: 540, y: Y1 + 20, s: 1.7, mood: 'calm', t, flip: true });
+  ctx.restore();
+  rot(ctx, 'Y TIENE QUE HACERLO EL QUE SE LA LLEVÓ', 180, { size: 27 });
+  P.labelChip(ctx, 'EN LA MANO', 360, 252, { size: 34,
+    bg: 'rgba(255,216,77,0.97)', fg: '#1c1030' });
+  P.vignette(ctx, W, H, 0.48);
+}
+
+// =============================== 16. ¿y al que no la devuelve?
+function yAlQueNo(ctx, t, lt, d) {
+  cementerioNoche(ctx, { hor: 450 });
+  ctx.fillStyle = 'rgba(16,9,32,0.62)'; ctx.fillRect(0, 0, W, H);
+  const k = ease(clamp(lt / 0.5, 0, 1));
+  ctx.save(); ctx.globalAlpha = k;
+  P.bigNumber(ctx, '?', 360, 440, 260, '#d4493f');
+  ctx.restore();
+  P.labelChip(ctx, '¿Y AL QUE NO LA DEVUELVE?', 360, 200, { size: 34 });
+  P.labelChip(ctx, 'EN MOCA SABEN CONTAR ESA PARTE', 360, 680, { size: 29 });
+  P.vignette(ctx, W, H, 0.5);
+}
+
+// =============================== 17. la muchacha de los ataques
+function laMuchacha(ctx, t, lt, d) {
+  N.interiorCasa(ctx, W, H, 650, { pared: '#4a3560', top: '#2a1d42' });
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.1, 360, 640);
+  Q.muchacha(ctx, { x: 360, y: Y1 + 20, s: 2.0, t, temblor: true });
+  ctx.restore();
+  rot(ctx, 'UNA MUCHACHA CON ATAQUES', 180);
+  P.vignette(ctx, W, H, 0.46);
+}
+
+// =============================== 18. epilepsia → el muerto de la cruz
+function noEraEpilepsia(ctx, t, lt, d) {
+  N.interiorCasa(ctx, W, H, 650, { pared: '#3e2c58', top: '#241941' });
+  ctx.fillStyle = 'rgba(16,9,32,0.45)'; ctx.fillRect(0, 0, W, H);
+  const k1 = ease(clamp(lt / 0.5, 0, 1));
+  const k2 = ease(clamp((lt - 1.9) / 0.5, 0, 1));
+  ctx.save(); ctx.globalAlpha = k1;
+  P.labelChip(ctx, 'EN SU CASA: EPILEPSIA', 360, 360, { size: 36,
+    bg: 'rgba(63,127,196,0.95)' });
+  ctx.restore();
+  ctx.save(); ctx.globalAlpha = k2;
+  P.labelChip(ctx, 'EN EL PUEBLO: EL MUERTO DE LA CRUZ', 360, 480, { size: 30,
+    bg: 'rgba(212,73,63,0.96)' });
+  ctx.restore();
+  ctx.save(); ctx.globalAlpha = k2;
+  M.cruzMadera(ctx, 360, Y1 + 20, 2.1, { estado: 'vieja', glow: true });
+  ctx.restore();
+  P.vignette(ctx, W, H, 0.46);
+}
+
+// =============================== 19. buscaron un curandero
+function elCurandero(ctx, t, lt, d) {
+  N.interiorCasa(ctx, W, H, 660, { pared: '#45345e', top: '#281d40' });
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.08, 360, 650);
+  Q.curandero(ctx, { x: 360, y: Y1 + 20, s: 2.0, t, vela: true });
+  ctx.restore();
+  rot(ctx, 'BUSCARON UN CURANDERO', 180);
+  P.vignette(ctx, W, H, 0.46);
+}
+
+// =============================== 20. DATO REAL: la película de 2005
+function laPelicula(ctx, t, lt, d) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#150d2a'); g.addColorStop(1, '#2c1b44');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.06, 360, 540);
+  Q.carteleraCine(ctx, 360, 540, 1.05, { titulo: 'ANDREA', pie: 'PELÍCULA · 2005' });
+  ctx.restore();
+  P.labelChip(ctx, 'SE HIZO UNA PELÍCULA CON ELLA', 360, 196, { size: 31,
+    bg: 'rgba(255,216,77,0.97)', fg: '#1c1030' });
+  P.vignette(ctx, W, H, 0.4);
+}
+
+// =============================== 21. DATO REAL: rodada en Moca
+function rodadaEnMoca(ctx, t, lt, d) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#150d2a'); g.addColorStop(1, '#30203f');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.04, 360, 420);
+  M.islaMoca(ctx, 360, 400, 1.4, { col: '#6a5a92', pin: 'MOCA' });
+  ctx.restore();
+  M.fichaDato(ctx, 360, 660, 624, [
+    'DATO DOCUMENTADO',
+    'Rodada en el propio Moca.',
+    'La anunciaron como la primera',
+    'película dominicana de misterio',
+    'y suspenso del país.',
+  ], { size: 29 });
+  P.vignette(ctx, W, H, 0.4);
+}
+
+// =============================== 22. de madrugada: el tanque, vacío
+function elTanqueVacio(ctx, t, lt, d) {
+  Q.patioNoche(ctx, W, H, 520, { top: '#0e0820', bot: '#241a3f' });
+  P.fog(ctx, W, H, t, 0.12);
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.12, 400, 740);
+  Q.tanqueAgua(ctx, 400, 820, 1.3);
+  // marca en la tierra donde estaba
+  A.ell(ctx, 520, 812, 40, 13, 'rgba(20,12,34,0.75)', 4);
+  ctx.restore();
+  rot(ctx, 'DE MADRUGADA: NO ESTABA', 180, { bg: 'rgba(212,73,63,0.95)' });
+  P.vignette(ctx, W, H, 0.54);
+}
+
+// =============================== 23. estaba en el cuarto, en su cama
+function enSuCama(ctx, t, lt, d) {
+  Q.cuarto(ctx, W, H, 700, {});
+  ctx.save(); pushIn(ctx, lt, d, 1.04, 1.16, 400, 760);
+  Q.cama(ctx, 390, 880, 1.15);
+  M.cruzMadera(ctx, 470, 806, 1.7, { estado: 'vieja', rot: 0.2, glow: true });
+  ctx.restore();
+  rot(ctx, 'ESTABA DENTRO DEL CUARTO', 180, { bg: 'rgba(212,73,63,0.96)' });
+  P.vignette(ctx, W, H, 0.54);
+}
+
+// --------------------------------------------------- tarjetas A/B
 function tarjeta(ctx, x, y, w, letra, texto, badge, ganadora) {
   const h = 88;
   ctx.beginPath(); A.rr(ctx, x - w / 2, y - h / 2, w, h, 20);
@@ -412,7 +369,7 @@ function tarjeta(ctx, x, y, w, letra, texto, badge, ganadora) {
   ctx.font = '700 38px Poppins'; ctx.fillStyle = '#ffffff';
   ctx.fillText(letra, x - w / 2 + 44, y + 1);
   ctx.textAlign = 'left';
-  ctx.font = '700 32px Poppins';
+  ctx.font = '700 28px Poppins';
   ctx.fillText(texto, x - w / 2 + 94, y + 1);
   ctx.textAlign = 'center';
 }
@@ -421,49 +378,47 @@ function botonesAB(ctx, kA, kB) {
   if (kA > 0.01) {
     ctx.save(); ctx.globalAlpha = kA;
     ctx.translate(0, (1 - kA) * 30);
-    tarjeta(ctx, 360, 1090, 644, 'A', 'Andrea abre esa puerta', '#d4493f');
+    tarjeta(ctx, 360, 1090, 660, 'A', 'Andrea vuelve sola al cementerio', '#d4493f');
     ctx.restore();
   }
   if (kB > 0.01) {
     ctx.save(); ctx.globalAlpha = kB;
     ctx.translate(0, (1 - kB) * 30);
-    tarjeta(ctx, 360, 1205, 644, 'B', 'Andrea se lo cuenta a su papá', '#3f7fc4');
+    tarjeta(ctx, 360, 1205, 660, 'B', 'Andrea busca al curandero del pueblo', '#3f7fc4');
     ctx.restore();
   }
 }
 
-// ---------------------------------------- 26. ¿qué hace? + opción A
+// =============================== 24. opción A
 function opcionA(ctx, t, lt, d) {
-  N.interiorCasa(ctx, W, H, 620, { pared: '#3e3057', top: '#261c3c' });
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.08, 360, 600);
-  N.puerta(ctx, 236, Y1 - 120, 1.1, { abierta: 0 });
-  N.golpes(ctx, 316, Y1 - 300, 1.1, t, 1);
-  M.andrea(ctx, { x: 532, y: Y1 - 112, s: 1.7, mood: 'fear', t, flip: true });
+  cementerioNoche(ctx, { hor: 450 });
+  P.fog(ctx, W, H, t, 0.12);
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.06, 360, 620);
+  M.tumba(ctx, 250, Y1 - 40, 1.4, { cruz: 'falta', sucia: true });
+  M.andrea(ctx, { x: 500, y: Y1 - 50, s: 1.5, mood: 'fear', t, flip: true });
   ctx.restore();
   ctx.fillStyle = 'rgba(18,10,36,0.5)'; ctx.fillRect(0, 0, W, H);
-  P.labelChip(ctx, '¿QUÉ HACE ANDREA?', 360, 250, { size: 42,
+  P.labelChip(ctx, '¿QUÉ HACE ANDREA?', 360, 240, { size: 42,
     bg: 'rgba(255,216,77,0.97)', fg: '#1c1030' });
-  botonesAB(ctx, ease(clamp((lt - 1.2) / 0.4, 0, 1)), 0);
+  botonesAB(ctx, ease(clamp((lt - 0.8) / 0.4, 0, 1)), 0);
   P.vignette(ctx, W, H, 0.5);
 }
 
-// ---------------------------------------- 27. opción B
+// =============================== 25. opción B
 function opcionB(ctx, t, lt, d) {
-  N.interiorCasa(ctx, W, H, 620, { pared: '#3e3057', top: '#261c3c' });
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.06, 360, 600);
-  N.rezadores(ctx, [88, 176], Y1 - 112, 1.1, t);
-  A.person(ctx, { x: 486, y: Y1 - 112, s: 1.7, shirt: '#2f3a52', pants: '#22283a',
-                  skin: C.skin[2], hair: '#241326', mood: 'calm', pose: 'stand', t });
-  M.andrea(ctx, { x: 320, y: Y1 - 112, s: 1.45, pose: 'alcanza', mood: 'sad', t });
+  N.interiorCasa(ctx, W, H, 660, { pared: '#44335c', top: '#271c3e' });
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.05, 360, 600);
+  Q.curandero(ctx, { x: 300, y: Y1 - 60, s: 1.4, t, vela: true });
+  M.andrea(ctx, { x: 540, y: Y1 - 60, s: 1.4, mood: 'calm', t, flip: true });
   ctx.restore();
   ctx.fillStyle = 'rgba(18,10,36,0.5)'; ctx.fillRect(0, 0, W, H);
-  P.labelChip(ctx, '¿QUÉ HACE ANDREA?', 360, 250, { size: 42,
+  P.labelChip(ctx, '¿QUÉ HACE ANDREA?', 360, 240, { size: 42,
     bg: 'rgba(255,216,77,0.97)', fg: '#1c1030' });
-  botonesAB(ctx, 1, ease(clamp(lt / 0.4, 0, 1)));
+  botonesAB(ctx, 1, ease(clamp((lt - 0.5) / 0.4, 0, 1)));
   P.vignette(ctx, W, H, 0.5);
 }
 
-// ---------------------------------------- 28. las tres llamadas
+// --------------------------------------------------- filas de llamada
 function filaLlamada(ctx, x, y, w, icono, titulo, sub, k) {
   if (k <= 0.01) return;
   ctx.save(); ctx.globalAlpha = k;
@@ -488,62 +443,65 @@ function filaLlamada(ctx, x, y, w, icono, titulo, sub, k) {
   }
   ctx.restore();
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.font = '700 34px Poppins'; ctx.fillStyle = '#ffffff';
+  ctx.font = '700 33px Poppins'; ctx.fillStyle = '#ffffff';
   ctx.fillText(titulo, x - w / 2 + 104, y - 16);
-  ctx.font = '700 25px Poppins'; ctx.fillStyle = 'rgba(226,216,255,0.85)';
+  ctx.font = '700 25px Poppins'; ctx.fillStyle = 'rgba(214,202,240,0.95)';
   ctx.fillText(sub, x - w / 2 + 104, y + 20);
   ctx.textAlign = 'center';
   ctx.restore();
 }
 
+// =============================== 26. llamadas finales + rótulo de serie
 function llamadas(ctx, t, lt, d) {
-  N.interiorCasa(ctx, W, H, 620, { pared: '#3e3057', top: '#261c3c' });
-  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.04, 360, 600);
-  N.puerta(ctx, 250, Y1 - 120, 1.05, { abierta: 0 });
-  N.golpes(ctx, 326, Y1 - 290, 1.05, t, 1);
-  M.andrea(ctx, { x: 544, y: Y1 - 112, s: 1.6, mood: 'fear', t, flip: true });
+  Q.cuarto(ctx, W, H, 700, {});
+  ctx.save(); ctx.globalAlpha = 0.5;
+  Q.cama(ctx, 390, 880, 1.15);
+  M.cruzMadera(ctx, 470, 806, 1.7, { estado: 'vieja', rot: 0.2 });
   ctx.restore();
-  ctx.fillStyle = 'rgba(18,10,36,0.68)'; ctx.fillRect(0, 0, W, H);
-  filaLlamada(ctx, 360, 236, 620, 'bocadillo', 'COMENTA A o B', 'tu voto decide la parte 3',
-    ease(clamp(lt / 0.5, 0, 1)));
-  filaLlamada(ctx, 360, 376, 620, 'flecha', 'MÁNDASELO', 'al que no abriría esa puerta',
-    ease(clamp((lt - 3.9) / 0.5, 0, 1)));
-  filaLlamada(ctx, 360, 516, 620, 'mas', 'SÍGUEME', 'mañana se sabe quién tocó',
-    ease(clamp((lt - 5.9) / 0.5, 0, 1)));
+  ctx.fillStyle = 'rgba(14,8,28,0.76)'; ctx.fillRect(0, 0, W, H);
+
+  // rótulo fijo de la serie, arriba del todo
+  P.labelChip(ctx, 'ANDREA, LA DE MOCA · PARTE 3 DE 4', 360, 170, { size: 30,
+    bg: 'rgba(255,216,77,0.97)', fg: '#1c1030' });
+
+  filaLlamada(ctx, 360, 320, 620, 'bocadillo', 'COMENTA A o B',
+    'tu voto decide el final', ease(clamp((lt - 0.4) / 0.5, 0, 1)));
+  filaLlamada(ctx, 360, 450, 620, 'flecha', 'MÁNDASELO',
+    'al que duerme con la puerta trabada', ease(clamp((lt - 3.4) / 0.5, 0, 1)));
+  filaLlamada(ctx, 360, 580, 620, 'mas', 'SÍGUEME',
+    'el final, mañana', ease(clamp((lt - 6.3) / 0.5, 0, 1)));
   botonesAB(ctx, 1, 1);
   P.vignette(ctx, W, H, 0.42);
 }
 
 // ------------------------------------------------------------- montaje
 const SHOTS = [
-  { a: 0.00,  b: 4.95,  f: gancho,          chip: null },
-  { a: 4.95,  b: 9.05,  f: prohibeAcercarse,chip: null },
-  { a: 9.05,  b: 11.60, f: quienEsAndrea,   chip: 'LEYENDA' },
-  { a: 11.60, b: 13.15, f: elCibao,         chip: 'LEYENDA' },
-  { a: 13.15, b: 16.00, f: echandoTierra,   chip: null },
-  { a: 16.00, b: 18.70, f: seQuedoSinCruz,  chip: null },
-  { a: 18.70, b: 22.15, f: ganoLaB,         chip: null },
-  { a: 22.15, b: 25.60, f: seLoDice,        chip: null },
-  { a: 25.60, b: 29.00, f: laAdvertencia,   chip: null },
-  { a: 29.00, b: 32.30, f: laTumbaVieja,    chip: null },
-  { a: 32.30, b: 34.05, f: porQueDeEsaNo,   chip: null },
-  { a: 34.05, b: 36.80, f: sinNombre,       chip: 'LEYENDA' },
-  { a: 36.80, b: 39.25, f: nadieLaLimpia,   chip: 'LEYENDA' },
-  { a: 39.25, b: 42.60, f: laRegla,         chip: 'LEYENDA' },
-  { a: 42.60, b: 45.95, f: laVieneABuscar,  chip: 'LEYENDA' },
-  { a: 45.95, b: 49.30, f: elNovenario,     chip: 'DATO REAL' },
-  { a: 49.30, b: 52.05, f: nueveNoches,     chip: 'DATO REAL' },
-  { a: 52.05, b: 55.95, f: rezoYComida,     chip: 'DATO REAL' },
-  { a: 55.95, b: 57.85, f: sigueIgual,      chip: 'DATO REAL' },
-  { a: 57.85, b: 62.60, f: casaLlena,       chip: 'LEYENDA' },
-  { a: 62.60, b: 66.60, f: nadieLaVioSalir, chip: null },
-  { a: 66.60, b: 68.60, f: arrancaLaCruz,   chip: null },
-  { a: 68.60, b: 70.55, f: laClava,         chip: null },
-  { a: 70.55, b: 74.25, f: tocanLaPuerta,   chip: null },
-  { a: 74.25, b: 79.20, f: soloEllaLoOye,   chip: null },
-  { a: 79.20, b: 83.90, f: opcionA,         chip: null },
-  { a: 83.90, b: 87.75, f: opcionB,         chip: null },
-  { a: 87.75, b: 199.0, f: llamadas,        chip: null },
+  { a: 0.00,  b: 2.58,  f: ganchoCruzClavada, chip: null },
+  { a: 2.58,  b: 5.52,  f: ahoraEnLaPuerta,   chip: null },
+  { a: 5.52,  b: 8.88,  f: abreYNoHayNadie,   chip: null },
+  { a: 8.88,  b: 13.04, f: laCruzEnElEscalon, chip: null },
+  { a: 13.04, b: 16.80, f: quienEsAndrea,     chip: 'LEYENDA' },
+  { a: 16.80, b: 19.30, f: elEntierro,        chip: null },
+  { a: 19.30, b: 21.84, f: sinSuCruz,         chip: null },
+  { a: 21.84, b: 26.02, f: laTumbaDeAlLado,   chip: null },
+  { a: 26.02, b: 30.40, f: arrancaYClava,     chip: null },
+  { a: 30.40, b: 33.82, f: tocaronAtras,      chip: null },
+  { a: 33.82, b: 37.36, f: ganoLaA,           chip: null },
+  { a: 37.36, b: 40.00, f: friaYMojada,       chip: null },
+  { a: 40.00, b: 42.40, f: detrasDelTanque,   chip: null },
+  { a: 42.40, b: 47.14, f: laRegla,           chip: 'LEYENDA' },
+  { a: 47.14, b: 51.50, f: conLaMano,         chip: 'LEYENDA' },
+  { a: 51.50, b: 54.40, f: yAlQueNo,          chip: null },
+  { a: 54.40, b: 57.58, f: laMuchacha,        chip: 'LEYENDA' },
+  { a: 57.58, b: 62.40, f: noEraEpilepsia,    chip: 'LEYENDA' },
+  { a: 62.40, b: 64.38, f: elCurandero,       chip: 'LEYENDA' },
+  { a: 64.38, b: 69.60, f: laPelicula,        chip: 'DATO REAL' },
+  { a: 69.60, b: 74.80, f: rodadaEnMoca,      chip: 'DATO REAL' },
+  { a: 74.80, b: 78.00, f: elTanqueVacio,     chip: null },
+  { a: 78.00, b: 81.27, f: enSuCama,          chip: null },
+  { a: 81.27, b: 85.00, f: opcionA,           chip: null },
+  { a: 85.00, b: 88.30, f: opcionB,           chip: null },
+  { a: 88.30, b: 199.0, f: llamadas,          chip: null },
 ];
 
 module.exports = { SHOTS, W, H, G };
