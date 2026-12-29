@@ -163,7 +163,78 @@ function otraVezEnSuSitio(ctx, t, lt, d) {
   P.vignette(ctx, W, H, 0.46);
 }
 
-// ================================ 11. ganó la A (30.70 – 34.20)
+
+// ====================== 4. el gancho de retención: quién está ahí abajo
+function quedateHastaElFinal(ctx, t, lt, d) {
+  cementerioNoche(ctx, { hor: 468, arbol: false });
+  P.fog(ctx, W, H, t, 0.18);
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.12, 360, 820);
+  S.tumbaConFlores(ctx, 360, Y1 + 46, 2.0, { flores: false });
+  ctx.restore();
+  // la tierra abierta debajo, en sombra
+  ctx.save();
+  ctx.globalAlpha = 0.55 + 0.18 * Math.sin(t * 2.2);
+  A.ell(ctx, 360, Y1 + 96, 150, 34, 'rgba(8,4,16,0.95)', 0);
+  ctx.restore();
+  rotAmarillo(ctx, '¿QUIÉN ESTÁ AHÍ ABAJO?', 180, 34);
+  P.vignette(ctx, W, H, 0.52);
+}
+
+// =============== 5. y quién mueve la cruz: el segundo hilo abierto
+function laCruzQueSeMueve(ctx, t, lt, d) {
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#0e0820'); g.addColorStop(1, '#231640');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  P.fog(ctx, W, H, t, 0.2);
+  // estela: la misma cruz, repetida y cada vez más tenue
+  for (let i = 3; i >= 0; i--) {
+    ctx.save();
+    ctx.globalAlpha = i === 0 ? 1 : 0.16 - i * 0.03;
+    M.cruzMadera(ctx, 250 + i * 58, Y1 + 10 - i * 12, 2.3 - i * 0.1, { estado: 'vieja' });
+    ctx.restore();
+  }
+  rotAmarillo(ctx, '¿Y QUIÉN MUEVE ESA CRUZ?', 180, 34);
+  P.vignette(ctx, W, H, 0.5);
+}
+
+// ================= 10. pasó las hojas hacia atrás, años atrás
+function pasaLasHojas(ctx, t, lt, d) {
+  S.casetaInterior(ctx, W, H, { ventana: false, bx: 360, my: 1040 });
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.07, 360, 660);
+  R.libroRegistro(ctx, 360, 660, 1.06, { vacio: 3, numero: '0417', resalta: false });
+  // la hoja que pasa
+  const k = ease(clamp((lt - 0.5) / 1.1, 0, 1));
+  ctx.save();
+  ctx.translate(360, 660); ctx.rotate(-0.5 * k);
+  ctx.globalAlpha = 0.92 - 0.35 * k;
+  ctx.beginPath(); A.rr(ctx, -4, -148, 222, 296, 8);
+  A.fs(ctx, '#efe6d2', 5);
+  ctx.restore();
+  ctx.restore();
+  rot(ctx, 'HACIA ATRÁS, AÑOS ATRÁS', 182, { size: 32 });
+  P.vignette(ctx, W, H, 0.42);
+}
+
+// ============ 16. allí no hay cruces: estacas de madera con el número
+function estacasConNumero(ctx, t, lt, d) {
+  R.caminoNoche(ctx, W, H, 448, { luna: false });
+  R.campoEstacas(ctx, W, 1020, { filas: 4, n: 8, sep: 88, jitter: true });
+  ctx.save(); pushIn(ctx, lt, d, 1.0, 1.1, 360, 820);
+  // una estaca en primer plano, con su número
+  A.ell(ctx, 360, Y1 + 104, 104, 26, '#5a3d2c', 5);
+  ctx.beginPath(); A.rr(ctx, 338, Y1 - 180, 46, 290, 7);
+  A.fs(ctx, '#8a6240', 6);
+  ctx.beginPath(); A.rr(ctx, 294, Y1 - 152, 134, 76, 8);
+  A.fs(ctx, '#d9d2c2', 5);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = '700 46px Poppins'; ctx.fillStyle = '#3a2c20';
+  ctx.fillText('0984', 361, Y1 - 113);
+  ctx.restore();
+  rotAmarillo(ctx, 'NI UNA CRUZ: UNA ESTACA', 180, 32);
+  P.vignette(ctx, W, H, 0.46);
+}
+
+// ================================ ganó la A
 function ganoLaA(ctx, t, lt, d) {
   cementerioNoche(ctx, { hor: 470, arbol: false });
   M.tumba(ctx, 360, Y1 + 30, 1.9, { cruz: 'buena' });
@@ -440,7 +511,7 @@ function llamadas(ctx, t, lt, d) {
     'para más leyendas', ease(clamp((lt - 1.6) / 0.5, 0, 1)));
 
   // la leyenda que empieza mañana, cuando la voz la nombra
-  const kn = ease(clamp((t - 92.4) / 0.5, 0, 1));
+  const kn = ease(clamp((t - 90.2) / 0.5, 0, 1));
   if (kn > 0.01) {
     ctx.save(); ctx.globalAlpha = kn;
     P.labelChip(ctx, 'MAÑANA: EL ESPÍRITU DE OVIEDO', 360, 700, {
@@ -453,33 +524,32 @@ function llamadas(ctx, t, lt, d) {
 
 const SHOTS = [
   { a: 0.00,  b: 2.00,  f: ganchoSinNombre,        chip: null },
-  { a: 2.00,  b: 4.04,  f: tieneUnNumero,          chip: null },
-  { a: 4.04,  b: 8.30,  f: nadieLoReclamo,         chip: null },
-  { a: 8.30,  b: 11.30, f: dondeEsMoca,            chip: 'LEYENDA' },
-  { a: 11.30, b: 13.60, f: quienEsAndrea,          chip: 'LEYENDA' },
-  { a: 13.60, b: 18.30, f: elEntierroYLaFalta,     chip: null },
-  { a: 18.30, b: 21.40, f: leQuitaLaDeAlLado,      chip: null },
-  { a: 21.40, b: 25.10, f: volviaSolaALaCasa,      chip: null },
-  { a: 25.10, b: 27.70, f: laDevolvioConSuMano,    chip: null },
-  { a: 27.70, b: 30.70, f: otraVezEnSuSitio,       chip: null },
-  { a: 30.70, b: 34.20, f: ganoLaA,                chip: null },
-  { a: 34.20, b: 37.80, f: llegaALaCaseta,         chip: null },
-  { a: 37.80, b: 41.60, f: elSerenoAbreElLibro,    chip: null },
-  { a: 41.60, b: 43.30, f: noHayNombre,            chip: null },
-  { a: 43.30, b: 44.70, f: hayUnNumero,            chip: null },
-  { a: 44.70, b: 46.40, f: yEstoEsReal,            chip: 'DATO REAL' },
-  { a: 46.40, b: 51.10, f: loEntierraElEstado,     chip: 'DATO REAL' },
-  { a: 51.10, b: 56.10, f: laProcuraduria,         chip: 'DATO REAL' },
-  { a: 56.10, b: 60.70, f: elRecorte,              chip: 'DATO REAL' },
-  { a: 60.70, b: 64.90, f: andreaPregunta,         chip: null },
-  { a: 64.90, b: 69.50, f: unHombreConUnaCruz,     chip: null },
-  { a: 69.50, b: 70.90, f: eraSuPapa,              chip: null },
-  { a: 70.90, b: 75.10, f: pintandoLaCruz,         chip: 'DATO REAL' },
-  { a: 75.10, b: 78.60, f: nuncaSeLaRobo,          chip: null },
-  { a: 78.60, b: 83.50, f: loQueNadieExplica,      chip: 'LEYENDA' },
-  { a: 83.50, b: 88.10, f: flores,                 chip: 'LEYENDA' },
-  { a: 88.10, b: 90.60, f: andreaLeLlevoLasSuyas,  chip: null },
-  { a: 90.60, b: 199.0, f: llamadas,               chip: null },
+  { a: 2.00,  b: 4.00,  f: tieneUnNumero,          chip: null },
+  { a: 4.00,  b: 8.45,  f: nadieLoReclamo,         chip: null },
+  { a: 8.45,  b: 12.85, f: quedateHastaElFinal,    chip: null },
+  { a: 12.85, b: 15.55, f: laCruzQueSeMueve,       chip: null },
+  { a: 15.55, b: 18.00, f: quienEsAndrea,          chip: 'LEYENDA' },
+  { a: 18.00, b: 19.95, f: dondeEsMoca,            chip: 'LEYENDA' },
+  { a: 19.95, b: 23.20, f: ganoLaA,                chip: null },
+  { a: 23.20, b: 26.60, f: llegaALaCaseta,         chip: null },
+  { a: 26.60, b: 30.60, f: elSerenoAbreElLibro,    chip: null },
+  { a: 30.60, b: 35.00, f: pasaLasHojas,           chip: null },
+  { a: 35.00, b: 36.20, f: noHayNombre,            chip: null },
+  { a: 36.20, b: 37.50, f: hayUnNumero,            chip: null },
+  { a: 37.50, b: 39.20, f: yEstoEsReal,            chip: 'DATO REAL' },
+  { a: 39.20, b: 44.00, f: loEntierraElEstado,     chip: 'DATO REAL' },
+  { a: 44.00, b: 49.00, f: laProcuraduria,         chip: 'DATO REAL' },
+  { a: 49.00, b: 53.30, f: elRecorte,              chip: 'DATO REAL' },
+  { a: 53.30, b: 58.50, f: estacasConNumero,       chip: 'DATO REAL' },
+  { a: 58.50, b: 62.50, f: andreaPregunta,         chip: null },
+  { a: 62.50, b: 67.20, f: unHombreConUnaCruz,     chip: null },
+  { a: 67.20, b: 68.50, f: eraSuPapa,              chip: null },
+  { a: 68.50, b: 72.70, f: pintandoLaCruz,         chip: 'DATO REAL' },
+  { a: 72.70, b: 76.20, f: nuncaSeLaRobo,          chip: null },
+  { a: 76.20, b: 81.10, f: loQueNadieExplica,      chip: 'LEYENDA' },
+  { a: 81.10, b: 85.75, f: flores,                 chip: 'LEYENDA' },
+  { a: 85.75, b: 88.10, f: andreaLeLlevoLasSuyas,  chip: null },
+  { a: 88.10, b: 199.0, f: llamadas,               chip: null },
 ];
 
 module.exports = { SHOTS, W, H };
