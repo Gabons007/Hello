@@ -14,7 +14,7 @@ ctx.scale(SCALE, SCALE);
 // fondo: el plano más fuerte, el globo de noche con fuegos
 N.cieloFiesta(ctx, W, H);
 N.estrellas(ctx, W, 1100, 1.4, 70);
-N.globo(ctx, 360, 880, 250, 0, { rot: 1.1, noche: 1 });
+N.globo(ctx, 360, 900, 250, 0, { rot: 1.1, noche: 1 });
 N.fuegos(ctx, W, H, 1.15, 6, { r: 120 });
 N.confeti(ctx, W, H, 0.8, 34);
 
