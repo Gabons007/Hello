@@ -32,7 +32,7 @@ n('Probar a mano','manualTrigger',1,0,200,{})
 n('Ajustes','set',3.4,220,100,{'assignments':{'assignments':[dict(id=k,name=k,value=v,type='string') for k,v in aj.items()]},'options':{}})
 c('Cada 15 minutos','Ajustes');c('Probar a mano','Ajustes')
 http('Lista de GitHub',440,100,"={{ $json.github_api }}",auth=False); c('Ajustes','Lista de GitHub')
-code('Elegir video',660,100,r'''// Un vídeo cuenta como listo cuando están los 3 archivos: .mp4, _portada.jpg y .txt
+code('Elegir video',660,100,r'''// Solo cuenta si están los 4 archivos: .mp4, _portada.jpg, .txt y .ok (el visto bueno del usuario)
 const a = $('Ajustes').first().json;
 const manual = $('Probar a mano').isExecuted;
 const urls = {};
@@ -43,7 +43,7 @@ for (const nombre of Object.keys(urls)) {
   const m = nombre.match(/^(Dato_(\d{8})_.+)\.mp4$/);
   if (!m) continue;
   const base = m[1];
-  if (!urls[base + '_portada.jpg'] || !urls[base + '.txt']) continue;
+  if (!urls[base + '_portada.jpg'] || !urls[base + '.txt'] || !urls[base + '.ok']) continue;
   const sale = DateTime.fromFormat(m[2] + ' ' + a.hora_publicar, 'yyyyMMdd HH:mm', { zone: 'Europe/Madrid' });
   listos.push({ base, sale, video: urls[nombre], portada: urls[base + '_portada.jpg'], txt: urls[base + '.txt'] });
 }
@@ -53,7 +53,7 @@ if (manual) {
   const pedido = (a.publicar_ahora || '').trim().replace(/\.mp4$/, '');
   if (pedido) {
     v = listos.find(x => x.base === pedido);
-    if (!v) throw new Error('No encuentro listo en GitHub el vídeo "' + pedido + '"');
+    if (!v) throw new Error('No encuentro listo y aprobado en GitHub el vídeo "' + pedido + '"');
   } else { v = listos[listos.length - 1]; real = false; }   // prueba: no publica
 } else {
   // Ya ha llegado su hora y no han pasado 23 h (si el PC estaba apagado, sale al encenderlo)
