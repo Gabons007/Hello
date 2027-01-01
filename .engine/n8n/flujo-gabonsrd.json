@@ -80,6 +80,18 @@
        "name": "publicar_ahora",
        "value": "",
        "type": "string"
+      },
+      {
+       "id": "youtube",
+       "name": "youtube",
+       "value": "no",
+       "type": "string"
+      },
+      {
+       "id": "google",
+       "name": "google",
+       "value": "https://www.googleapis.com",
+       "type": "string"
       }
      ]
     },
@@ -113,7 +125,7 @@
     100
    ],
    "parameters": {
-    "jsCode": "// Solo cuenta si están los 4 archivos: .mp4, _portada.jpg, .txt y .ok (el visto bueno del usuario)\nconst a = $('Ajustes').first().json;\nconst manual = $('Probar a mano').isExecuted;\nconst urls = {};\nfor (const i of $input.all()) if (i.json.type === 'file') urls[i.json.name] = i.json.download_url;\nconst ahora = DateTime.now().setZone('Europe/Madrid');\nconst listos = [];\nfor (const nombre of Object.keys(urls)) {\n  const m = nombre.match(/^(Dato_(\\d{8})_.+)\\.mp4$/);\n  if (!m) continue;\n  const base = m[1];\n  if (!urls[base + '_portada.jpg'] || !urls[base + '.txt'] || !urls[base + '.ok']) continue;\n  const sale = DateTime.fromFormat(m[2] + ' ' + a.hora_publicar, 'yyyyMMdd HH:mm', { zone: 'Europe/Madrid' });\n  listos.push({ base, sale, video: urls[nombre], portada: urls[base + '_portada.jpg'], txt: urls[base + '.txt'] });\n}\nlistos.sort((x, y) => x.sale.toMillis() - y.sale.toMillis() || x.base.localeCompare(y.base));\nlet v, real = true;\nif (manual) {\n  const pedido = (a.publicar_ahora || '').trim().replace(/\\.mp4$/, '');\n  if (pedido) {\n    v = listos.find(x => x.base === pedido);\n    if (!v) throw new Error('No encuentro listo y aprobado en GitHub el vídeo \"' + pedido + '\"');\n  } else { v = listos[listos.length - 1]; real = false; }   // prueba: no publica\n} else {\n  // Ya ha llegado su hora y no han pasado 23 h (si el PC estaba apagado, sale al encenderlo)\n  v = listos.filter(x => x.sale <= ahora && ahora < x.sale.plus({ hours: 23 })).pop();\n}\nif (!v) return [];\nreturn [{ json: { base: v.base, sale: v.sale.toISO(), video: v.video, portada: v.portada, txt: v.txt, real } }];"
+    "jsCode": "// Solo cuenta si están los 4 archivos: .mp4, _portada.jpg, .txt y .ok (el visto bueno del usuario)\nconst a = $('Ajustes').first().json;\nconst manual = $('Probar a mano').isExecuted;\nconst urls = {};\nfor (const i of $input.all()) if (i.json.type === 'file') urls[i.json.name] = i.json.download_url;\nconst ahora = DateTime.now().setZone('Europe/Madrid');\nconst listos = [];\nfor (const nombre of Object.keys(urls)) {\n  const m = nombre.match(/^(Dato_(\\d{8})_.+)\\.mp4$/);\n  if (!m) continue;\n  const base = m[1];\n  if (!urls[base + '_portada.jpg'] || !urls[base + '.txt'] || !urls[base + '.ok']) continue;\n  const sale = DateTime.fromFormat(m[2] + ' ' + a.hora_publicar, 'yyyyMMdd HH:mm', { zone: 'Europe/Madrid' });\n  listos.push({ base, sale, video: urls[nombre], portada: urls[base + '_portada.jpg'], txt: urls[base + '.txt'], titulo: urls[base + '.yt'] || '' });\n}\nlistos.sort((x, y) => x.sale.toMillis() - y.sale.toMillis() || x.base.localeCompare(y.base));\nlet v, real = true;\nif (manual) {\n  const pedido = (a.publicar_ahora || '').trim().replace(/\\.mp4$/, '');\n  if (pedido) {\n    v = listos.find(x => x.base === pedido);\n    if (!v) throw new Error('No encuentro listo y aprobado en GitHub el vídeo \"' + pedido + '\"');\n  } else { v = listos[listos.length - 1]; real = false; }   // prueba: no publica\n} else {\n  // Ya ha llegado su hora y no han pasado 23 h (si el PC estaba apagado, sale al encenderlo)\n  v = listos.filter(x => x.sale <= ahora && ahora < x.sale.plus({ hours: 23 })).pop();\n}\nif (!v) return [];\nreturn [{ json: { base: v.base, sale: v.sale.toISO(), video: v.video, portada: v.portada, txt: v.txt, titulo: v.titulo, real } }];"
    }
   },
   {
@@ -199,7 +211,7 @@
     100
    ],
    "parameters": {
-    "jsCode": "// No repetir nunca: mira lo ya publicado en cada red y lo apuntado por este flujo\nconst e = $('Elegir video').first().json;\nconst texto = $('Leer descripcion').first().json.texto.trim();\nif (!texto) throw new Error('La descripción está vacía');\nif (texto.length > 2200) throw new Error('La descripción pasa de 2.200 caracteres: ' + texto.length);\nconst norm = s => (s || '').replace(/\\s+/g, ' ').trim().slice(0, 80).toLowerCase();\nconst ig = $('Ver Instagram').first().json;\nconst fb = $('Ver Facebook').first().json;\nconst enIG = ((ig.media && ig.media.data) || []).some(p => norm(p.caption) === norm(texto));\nconst enFB = (fb.data || []).some(p => norm(p.description) === norm(texto));\nconst mem = $getWorkflowStaticData('global');\nif (mem.base !== e.base) { mem.base = e.base; mem.ig = ''; mem.fb = ''; mem.intentos = 0; }\nmem.errorIG = ''; mem.errorFB = '';\nconst igHecho = enIG || mem.ig === 'publicado';\nconst fbHecho = enFB || mem.fb === 'publicado' || mem.fb === 'enviado';\nlet real = e.real && !(igHecho && fbHecho);\nif (real && mem.intentos >= 4) real = false;\nif (real) mem.intentos = (mem.intentos || 0) + 1;\nreturn [{ json: {\n  base: e.base, hora_prevista: e.sale, cuenta_instagram: ig.username,\n  ya_en_instagram: igHecho, ya_en_facebook: fbHecho, intentos: mem.intentos,\n  resultado: real ? 'Publicando' : (e.real ? 'Nada que hacer' : 'PRUEBA: no se ha publicado nada'),\n  publicar: real, publicar_ig: real && !igHecho, publicar_fb: real && !fbHecho,\n  video: e.video, portada: e.portada, etiqueta_ia: true, descripcion: texto } }];"
+    "jsCode": "// No repetir nunca: mira lo ya publicado en cada red y lo apuntado por este flujo\nconst e = $('Elegir video').first().json;\nconst texto = $('Leer descripcion').first().json.texto.trim();\nif (!texto) throw new Error('La descripción está vacía');\nif (texto.length > 2200) throw new Error('La descripción pasa de 2.200 caracteres: ' + texto.length);\nconst norm = s => (s || '').replace(/\\s+/g, ' ').trim().slice(0, 80).toLowerCase();\nconst ig = $('Ver Instagram').first().json;\nconst fb = $('Ver Facebook').first().json;\nconst enIG = ((ig.media && ig.media.data) || []).some(p => norm(p.caption) === norm(texto));\nconst enFB = (fb.data || []).some(p => norm(p.description) === norm(texto));\nconst mem = $getWorkflowStaticData('global');\nif (mem.base !== e.base) { mem.base = e.base; mem.ig = ''; mem.fb = ''; mem.yt = ''; mem.intentos = 0; }\nmem.errorIG = ''; mem.errorFB = ''; mem.errorYT = '';\nconst igHecho = enIG || mem.ig === 'publicado';\nconst fbHecho = enFB || mem.fb === 'publicado' || mem.fb === 'enviado';\nconst conYT = $('Ajustes').first().json.youtube.trim().toLowerCase() === 'si';\nconst ytHecho = !conYT || mem.yt === 'publicado' || mem.yt === 'enviado';\nlet real = e.real && !(igHecho && fbHecho && ytHecho);\nif (real && mem.intentos >= 4) real = false;\nif (real) mem.intentos = (mem.intentos || 0) + 1;\nreturn [{ json: {\n  base: e.base, hora_prevista: e.sale, cuenta_instagram: ig.username,\n  ya_en_instagram: igHecho, ya_en_facebook: fbHecho, intentos: mem.intentos,\n  resultado: real ? 'Publicando' : (e.real ? 'Nada que hacer' : 'PRUEBA: no se ha publicado nada'),\n  publicar: real, publicar_ig: real && !igHecho, publicar_fb: real && !fbHecho, publicar_yt: real && !ytHecho, youtube: conYT ? (mem.yt || 'pendiente') : 'desactivado', titulo_url: e.titulo || e.txt,\n  video: e.video, portada: e.portada, etiqueta_ia: true, descripcion: texto } }];"
    }
   },
   {
@@ -656,15 +668,276 @@
   },
   {
    "id": "n29",
+   "name": "Falta YouTube",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1980,
+    560
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "a",
+       "leftValue": "={{ $json.publicar_yt }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ]
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "n30",
+   "name": "YT canal",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2200,
+    560
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $('Ajustes').first().json.google }}/youtube/v3/channels?part=snippet,contentDetails&mine=true",
+    "options": {
+     "timeout": 60000
+    },
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "youTubeOAuth2Api"
+   },
+   "credentials": {
+    "youTubeOAuth2Api": {
+     "id": "ytGabonsRD000001",
+     "name": "YouTube (GabonsRD)"
+    }
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "n31",
+   "name": "YT ultimos",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2420,
+    560
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $('Ajustes').first().json.google }}/youtube/v3/playlistItems?part=snippet&maxResults=25&playlistId={{ $json.items[0].contentDetails.relatedPlaylists.uploads }}",
+    "options": {
+     "timeout": 60000
+    },
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "youTubeOAuth2Api"
+   },
+   "credentials": {
+    "youTubeOAuth2Api": {
+     "id": "ytGabonsRD000001",
+     "name": "YouTube (GabonsRD)"
+    }
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "n32",
+   "name": "YT leer titulo",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2640,
+    560
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $('Decidir').first().json.titulo_url }}",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "responseFormat": "text",
+       "outputPropertyName": "texto"
+      }
+     }
+    }
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "n33",
+   "name": "YT preparar",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2860,
+    560
+   ],
+   "parameters": {
+    "jsCode": "const d = $('Decidir').first().json;\nconst mem = $getWorkflowStaticData('global');\nconst norm = s => (s || '').replace(/\\s+/g, ' ').trim().slice(0, 80).toLowerCase();\nconst descripcion = d.descripcion.replace(/#AprendeEnInstagram\\s?/gi, '').replace(/[<>]/g, '').trim();\nif (($('YT ultimos').first().json.items || []).some(v => norm(v.snippet.description) === norm(descripcion))) { mem.yt = 'publicado'; return []; }\nlet titulo = $input.first().json.texto.trim().split('\\n')[0].replace(/[<>]/g, '').trim();\nif (titulo.length > 100) titulo = titulo.slice(0, 97).replace(/\\s+\\S*$/, '') + '...';\nreturn [{ json: { cuerpo: {\n  snippet: { title: titulo, description: descripcion, tags: (descripcion.match(/#[\\p{L}\\d]+/gu) || []).map(t => t.slice(1)), categoryId: '27', defaultLanguage: 'es', defaultAudioLanguage: 'es' },\n  status: { privacyStatus: 'public', selfDeclaredMadeForKids: false, containsSyntheticMedia: true }   // etiqueta de IA\n} } }];"
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "n34",
+   "name": "YT empezar",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3080,
+    560
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $('Ajustes').first().json.google }}/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "fullResponse": true
+      }
+     }
+    },
+    "authentication": "predefinedCredentialType",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "X-Upload-Content-Type",
+       "value": "video/mp4"
+      }
+     ]
+    },
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify($json.cuerpo) }}",
+    "nodeCredentialType": "youTubeOAuth2Api"
+   },
+   "credentials": {
+    "youTubeOAuth2Api": {
+     "id": "ytGabonsRD000001",
+     "name": "YouTube (GabonsRD)"
+    }
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "n35",
+   "name": "YT bajar video",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3300,
+    560
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $('Decidir').first().json.video }}",
+    "options": {
+     "timeout": 300000,
+     "response": {
+      "response": {
+       "responseFormat": "file",
+       "outputPropertyName": "data"
+      }
+     }
+    }
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "n36",
+   "name": "YT marcar envio",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3520,
+    560
+   ],
+   "parameters": {
+    "jsCode": "$getWorkflowStaticData('global').yt = 'enviado';   // si se corta aqui, no se reintenta\nreturn $input.all();"
+   }
+  },
+  {
+   "id": "n37",
+   "name": "YT subir",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3740,
+    560
+   ],
+   "parameters": {
+    "method": "PUT",
+    "url": "={{ $('YT empezar').first().json.headers.location }}",
+    "options": {
+     "timeout": 600000
+    },
+    "authentication": "predefinedCredentialType",
+    "nodeCredentialType": "youTubeOAuth2Api",
+    "sendBody": true,
+    "contentType": "binaryData",
+    "inputDataFieldName": "data"
+   },
+   "credentials": {
+    "youTubeOAuth2Api": {
+     "id": "ytGabonsRD000001",
+     "name": "YouTube (GabonsRD)"
+    }
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "n38",
+   "name": "YT apuntar",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3960,
+    560
+   ],
+   "parameters": {
+    "jsCode": "const v = $input.first().json; const mem = $getWorkflowStaticData('global');\nif (!v.id) throw new Error('YouTube no devolvió el vídeo');\nmem.yt = 'publicado';\nif (v.status && v.status.privacyStatus !== 'public') mem.errorYT = 'Se ha subido, pero YouTube lo ha dejado en ' + v.status.privacyStatus;\nelse if (v.status && v.status.containsSyntheticMedia === false) mem.errorYT = 'Se ha subido, pero sin la etiqueta de IA: ponla en YouTube Studio';\nreturn [{ json: { red: 'YouTube', url: 'https://youtube.com/shorts/' + v.id, estado: v.status } }];"
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "n39",
+   "name": "YT fallo",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2860,
+    760
+   ],
+   "parameters": {
+    "jsCode": "const e = $input.first().json.error;\n$getWorkflowStaticData('global').errorYT = (typeof e === 'string' ? e : (e && e.message) || 'error desconocido').slice(0, 400);\nreturn $input.all();"
+   }
+  },
+  {
+   "id": "n40",
    "name": "Resumen",
    "type": "n8n-nodes-base.code",
    "typeVersion": 2,
    "position": [
     1980,
-    620
+    960
    ],
    "parameters": {
-    "jsCode": "// Si algo ha fallado, la ejecución sale en rojo con el motivo\nconst mem = $getWorkflowStaticData('global');\nconst errores = [mem.errorIG && 'INSTAGRAM: ' + mem.errorIG, mem.errorFB && 'FACEBOOK: ' + mem.errorFB].filter(Boolean);\nif (errores.length) throw new Error(errores.join(' | ').slice(0, 900));\nreturn [{ json: { resultado: 'Publicado', video: mem.base, instagram: mem.ig || 'ya estaba', facebook: mem.fb || 'ya estaba' } }];"
+    "jsCode": "// Si algo ha fallado, la ejecución sale en rojo con el motivo\nconst mem = $getWorkflowStaticData('global');\nconst errores = [mem.errorIG && 'INSTAGRAM: ' + mem.errorIG, mem.errorFB && 'FACEBOOK: ' + mem.errorFB, mem.errorYT && 'YOUTUBE: ' + mem.errorYT].filter(Boolean);\nif (errores.length) throw new Error(errores.join(' | ').slice(0, 900));\nreturn [{ json: { resultado: 'Publicado', video: mem.base, instagram: mem.ig || 'ya estaba', facebook: mem.fb || 'ya estaba', youtube: mem.yt || 'desactivado' } }];"
    }
   }
  ],
@@ -778,6 +1051,11 @@
      },
      {
       "node": "Falta Facebook",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Falta YouTube",
       "type": "main",
       "index": 0
      },
@@ -1000,6 +1278,166 @@
     [
      {
       "node": "FB fallo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Falta YouTube": {
+   "main": [
+    [
+     {
+      "node": "YT canal",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "YT canal": {
+   "main": [
+    [
+     {
+      "node": "YT ultimos",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "YT fallo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "YT ultimos": {
+   "main": [
+    [
+     {
+      "node": "YT leer titulo",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "YT fallo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "YT leer titulo": {
+   "main": [
+    [
+     {
+      "node": "YT preparar",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "YT fallo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "YT preparar": {
+   "main": [
+    [
+     {
+      "node": "YT empezar",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "YT fallo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "YT empezar": {
+   "main": [
+    [
+     {
+      "node": "YT bajar video",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "YT fallo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "YT bajar video": {
+   "main": [
+    [
+     {
+      "node": "YT marcar envio",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "YT fallo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "YT marcar envio": {
+   "main": [
+    [
+     {
+      "node": "YT subir",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "YT subir": {
+   "main": [
+    [
+     {
+      "node": "YT apuntar",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "YT fallo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "YT apuntar": {
+   "main": [
+    [],
+    [
+     {
+      "node": "YT fallo",
       "type": "main",
       "index": 0
      }

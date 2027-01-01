@@ -1,3 +1,8 @@
+> OBLIGATORIO desde el 02/01/2027: junto al .mp4, la _portada.jpg y el .txt, deja también
+> `datos/Dato_AAAAMMDD_tema.yt`: UNA línea con el título para YouTube Shorts, máximo 100
+> caracteres contando emoji y etiquetas (ejemplo: datos/Dato_20270101_abeja_3D.yt).
+> Enséñaselo al usuario con el resto al pedir el visto bueno.
+
 # Temas de datos curiosos generales (desde el 01/01/2027)
 
 El banco completo, con fichas, ganchos y fuentes, es el documento "Banco de datos curiosos generales":

@@ -3,7 +3,7 @@
 Aquí van SOLO los vídeos del formato "datos curiosos" (un dato real por vídeo,
 sin votación A/B). Desde el 01/01/2027 se publica a las 23:00 de Madrid (18:00 RD).
 
-Nombre: Dato_AAAAMMDD_tema.mp4 (con _portada.jpg, .txt con el texto del post y .ok)
+Nombre: Dato_AAAAMMDD_tema.mp4 (con _portada.jpg, .txt con el texto del post, .yt con el título de YouTube y .ok)
 
 VISTO BUENO (pedido por el usuario el 01/01/2027): ningún vídeo se publica sin que él
 lo haya visto y aprobado. El archivo .ok se crea SOLO cuando el usuario lo dice en el

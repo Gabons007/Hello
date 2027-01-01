@@ -7,5 +7,14 @@
    "name": "Authorization",
    "value": "OAuth PEGA_AQUI_TU_CLAVE"
   }
+ },
+ {
+  "id": "ytGabonsRD000001",
+  "name": "YouTube (GabonsRD)",
+  "type": "youTubeOAuth2Api",
+  "data": {
+   "clientId": "",
+   "clientSecret": ""
+  }
  }
 ]
