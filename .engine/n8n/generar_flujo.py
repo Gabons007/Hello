@@ -147,8 +147,10 @@ code('YT preparar',2860,560,r"""const d = $('Decidir').first().json;
 const mem = $getWorkflowStaticData('global');
 const norm = s => (s || '').replace(/\s+/g, ' ').trim().slice(0, 80).toLowerCase();
 const descripcion = d.descripcion.replace(/#AprendeEnInstagram\s?/gi, '').replace(/[<>]/g, '').trim();
-if (($('YT ultimos').first().json.items || []).some(v => norm(v.snippet.description) === norm(descripcion))) { mem.yt = 'publicado'; return []; }
 let titulo = $input.first().json.texto.trim().split('\n')[0].replace(/[<>]/g, '').trim();
+const limpio = t => norm((t || '').replace(/#[\p{L}\d]+/gu, '').replace(/[^\p{L}\d ]/gu, ' ')).slice(0, 45);
+// ya subido (por el flujo o a mano): misma descripción o mismo título
+if (($('YT ultimos').first().json.items || []).some(v => norm(v.snippet.description) === norm(descripcion) || limpio(v.snippet.title) === limpio(titulo))) { mem.yt = 'publicado'; return []; }
 if (titulo.length > 100) titulo = titulo.slice(0, 97).replace(/\s+\S*$/, '') + '...';
 return [{ json: { cuerpo: {
   snippet: { title: titulo, description: descripcion, tags: (descripcion.match(/#[\p{L}\d]+/gu) || []).map(t => t.slice(1)), categoryId: '27', defaultLanguage: 'es', defaultAudioLanguage: 'es' },
