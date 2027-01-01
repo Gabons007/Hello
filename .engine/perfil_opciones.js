@@ -1,8 +1,8 @@
 'use strict';
-// Tres estilos de perfil/portada. node perfil_opciones.js <carpeta fotogramas 3D> <carpeta salida>
-const { createCanvas, GlobalFonts, loadImage } = require('@napi-rs/canvas'); const fs = require('fs');
+// Tres estilos de perfil/portada. node perfil_opciones.js <carpeta salida>
+const { createCanvas, GlobalFonts } = require('@napi-rs/canvas'); const fs = require('fs');
 const F = '/usr/share/fonts/truetype/google-fonts/'; GlobalFonts.registerFromPath(F + 'Poppins-Bold.ttf', 'Poppins'); GlobalFonts.registerFromPath(F + 'ofl/anton/Anton-Regular.ttf', 'Anton');
-const [, , IN, OUTD] = process.argv;
+const [, , OUTD] = process.argv;
 const disc = (c, x, y, r, f) => { c.beginPath(); c.arc(x, y, r, 0, 7); c.fillStyle = f; c.fill(); };
 // G plana y limpia, con el ojo dentro, sin contornos
 function avatar(o) {
@@ -15,29 +15,40 @@ function avatar(o) {
   c.save(); c.globalAlpha = 0.35; c.strokeStyle = o.i1; c.lineWidth = 4; for (let a = 0; a < 6.28; a += 0.26) { c.beginPath(); c.moveTo(18 + Math.cos(a) * 62, Math.sin(a) * 62); c.lineTo(18 + Math.cos(a) * 104, Math.sin(a) * 104); c.stroke(); } c.restore();
   disc(c, 18, 0, 58, '#0b0b0d'); disc(c, -14, -36, 27, '#fff'); return k;
 }
-async function portada(o) {
-  const W = 1702, H = 630, k = createCanvas(W, H), c = k.getContext('2d'), im = await loadImage(IN + '/' + o.foto);
-  c.fillStyle = o.fondo; c.fillRect(0, 0, W, H);
-  const w = o.w, h = w * 1920 / 1080; const cap = createCanvas(W, H), d = cap.getContext('2d'); d.drawImage(im, o.x, o.y, w, h);
-  // se funde con el fondo por los dos lados
-  d.globalCompositeOperation = 'destination-in'; const m = d.createLinearGradient(o.x, 0, o.x + w, 0); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(o.f1, '#000'); m.addColorStop(o.f2 || 1, '#000'); if (o.f2) m.addColorStop(1, 'rgba(0,0,0,0)'); d.fillStyle = m; d.fillRect(0, 0, W, H);
-  c.drawImage(cap, 0, 0);
-  c.textBaseline = 'alphabetic'; c.textAlign = 'left'; let y = o.ty;
-  for (const [t, s, col, fo, dy] of o.txt) { y += dy; c.font = `${fo === 'Poppins' ? '700 ' : ''}${s}px ${fo}`; c.fillStyle = col; c.fillText(t, o.tx, y); }
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const hex = (h, a) => `rgba(${parseInt(h.slice(1, 3), 16)},${parseInt(h.slice(3, 5), 16)},${parseInt(h.slice(5, 7), 16)},${a})`;
+// Iris enorme, visto de cerca, que asoma por la derecha
+function iris(c, x, y, R, o) {
+  const g = c.createRadialGradient(x, y, R * 0.3, x, y, R); g.addColorStop(0, o.i2); g.addColorStop(0.35, o.i1); g.addColorStop(0.8, o.i2); g.addColorStop(1, '#0b0b0d'); disc(c, x, y, R, g);
+  c.save(); c.beginPath(); c.arc(x, y, R * 0.97, 0, 7); c.clip(); c.lineCap = 'round';
+  for (let i = 0; i < 1500; i++) { const a = rnd() * 6.283, r0 = R * (0.36 + rnd() * 0.3), r1 = r0 + R * (0.08 + rnd() * 0.3), b = a + (rnd() - 0.5) * 0.07;
+    c.beginPath(); c.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); c.quadraticCurveTo(x + Math.cos(b) * (r0 + r1) / 2, y + Math.sin(b) * (r0 + r1) / 2, x + Math.cos(a) * r1, y + Math.sin(a) * r1);
+    c.strokeStyle = [hex('#fff3d6', 0.22), hex(o.i1, 0.5), 'rgba(20,6,0,0.3)'][i % 3]; c.lineWidth = 1 + rnd() * 3.4; c.stroke(); }
+  const s2 = c.createRadialGradient(x, y, R * 0.7, x, y, R); s2.addColorStop(0, 'rgba(0,0,0,0)'); s2.addColorStop(1, 'rgba(0,0,0,0.75)'); c.fillStyle = s2; c.fillRect(x - R, y - R, 2 * R, 2 * R); c.restore();
+  const p = c.createRadialGradient(x, y, R * 0.33, x, y, R * 0.43); p.addColorStop(0, '#08080a'); p.addColorStop(1, 'rgba(8,8,10,0)'); disc(c, x, y, R * 0.43, p); disc(c, x, y, R * 0.34, '#08080a');
+  c.save(); c.translate(x - R * 0.3, y - R * 0.33); c.rotate(-0.7); c.beginPath(); c.ellipse(0, 0, R * 0.17, R * 0.1, 0, 0, 7); c.fillStyle = 'rgba(255,255,255,0.94)'; c.fill(); c.restore(); disc(c, x + R * 0.24, y + R * 0.3, R * 0.035, 'rgba(255,255,255,0.6)');
+}
+async function portada(o, a) {
+  const W = 1702, H = 630, k = createCanvas(W, H), c = k.getContext('2d'); c.fillStyle = o.fondo; c.fillRect(0, 0, W, H);
+  const g = c.createRadialGradient(1325, 315, 250, 1325, 315, 620); g.addColorStop(0, hex(a.i2, o.brillo)); g.addColorStop(1, hex(a.i2, 0)); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  iris(c, 1325, 315, 365, a);
+  c.textBaseline = 'alphabetic'; c.textAlign = 'left'; let y = 150;
+  const T = [['GABONSRD', 32, o.c2, 'Poppins', 0], ['EL MUNDO ES', 108, o.c1, 'Anton', 132], ['MÁS RARO DE', 108, o.c1, 'Anton', 124], ['LO QUE CREES', 108, o.c2, 'Anton', 124]];
+  for (const [t, s, col, fo, dy] of T) { y += dy; c.font = `${fo === 'Poppins' ? '700 ' : ''}${s}px ${fo}`; c.fillStyle = col; c.fillText(t, 318, y); }
   return k;
 }
 (async () => {
   const O = {
     A: { a: { bg1: '#26221e', bg2: '#0c0b0a', g: '#ffffff', sc: '#fff3df', i1: '#ffc24a', i2: '#e06a00' },
-      p: { foto: '0000.jpg', fondo: '#0f0d0c', x: 862, y: -560, w: 902, f1: 0.34, tx: 318, ty: 130, txt: [['GABONSRD', 30, '#ff9d2e', 'Poppins', 0], ['LA NATURALEZA', 104, '#fff', 'Anton', 128], ['ES MÁS RARA DE', 104, '#fff', 'Anton', 120], ['LO QUE CREES', 104, '#ff9d2e', 'Anton', 120]] } },
+      p: { fondo: '#0f0d0c', c1: '#fff', c2: '#ff9d2e', brillo: 0.4 } },
     B: { a: { bg1: '#0f6f78', bg2: '#04343c', g: '#fff4e2', sc: '#ffffff', i1: '#ff9b7a', i2: '#e5422b' },
-      p: { foto: '0217.jpg', fondo: '#06424c', x: 850, y: -330, w: 760, f1: 0.3, f2: 0.72, tx: 318, ty: 150, txt: [['GabonsRD', 34, '#ff8f70', 'Poppins', 0], ['¿Y eso', 118, '#fff4e2', 'Poppins', 130], ['por qué?', 118, '#fff4e2', 'Poppins', 122], ['Un dato curioso cada día', 36, '#bfe4e4', 'Poppins', 78]] } },
+      p: { fondo: '#06424c', c1: '#fff4e2', c2: '#ff8f70', brillo: 0.3 } },
     C: { a: { bg1: '#fffaf0', bg2: '#f1e6d2', g: '#15130f', sc: '#ffffff', i1: '#ff7a5c', i2: '#d1261a' },
-      p: { foto: '0682.jpg', fondo: '#f4ead8', x: 850, y: -400, w: 852, f1: 0.3, tx: 318, ty: 150, txt: [['GABONSRD', 32, '#d1261a', 'Poppins', 0], ['Datos', 128, '#15130f', 'Poppins', 138], ['curiosos', 128, '#15130f', 'Poppins', 126], ['Explicados fácil. Uno cada día.', 34, '#5b5347', 'Poppins', 72]] } },
+      p: { fondo: '#f4ead8', c1: '#15130f', c2: '#d1261a', brillo: 0.22 } },
   };
   const S = createCanvas(1700, 1560), s = S.getContext('2d'); s.fillStyle = '#d9d9dc'; s.fillRect(0, 0, 1700, 1560); let n = 0;
   for (const l of 'ABC') {
-    const a = avatar(O[l].a), p = await portada(O[l].p);
+    const a = avatar(O[l].a), p = await portada(O[l].p, O[l].a);
     fs.writeFileSync(`${OUTD}/${l}_foto.png`, a.toBuffer('image/png')); fs.writeFileSync(`${OUTD}/${l}_portada.png`, p.toBuffer('image/png'));
     const y = 30 + n++ * 510; s.fillStyle = '#fff'; s.fillRect(20, y, 1660, 480); s.fillStyle = '#111'; s.font = '700 76px Poppins'; s.textBaseline = 'middle'; s.fillText(l, 42, y + 60);
     s.save(); s.beginPath(); s.arc(240, y + 210, 150, 0, 7); s.clip(); s.drawImage(a, 90, y + 60, 300, 300); s.restore();
