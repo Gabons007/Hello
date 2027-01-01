@@ -2,6 +2,9 @@
 > `datos/Dato_AAAAMMDD_tema.yt`: UNA línea con el título para YouTube Shorts, máximo 100
 > caracteres contando emoji y etiquetas (ejemplo: datos/Dato_20270101_abeja_3D.yt).
 > Enséñaselo al usuario con el resto al pedir el visto bueno.
+> TIKTOK (desde el 02/01/2027): lo sube el usuario a mano desde el móvil. Al pedir el visto
+> bueno, dale también en un bloque para copiar el texto de TikTok: el gancho, una pregunta y
+> 4 o 5 etiquetas, y recuérdale activar allí "Contenido generado por IA". No lo publiques tú.
 
 # Temas de datos curiosos generales (desde el 01/01/2027)
 
