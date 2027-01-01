@@ -1,0 +1,1018 @@
+{
+ "id": "gabonsrdPublicar1",
+ "name": "GabonsRD - Publicar video del dia",
+ "nodes": [
+  {
+   "id": "n01",
+   "name": "Cada 15 minutos",
+   "type": "n8n-nodes-base.scheduleTrigger",
+   "typeVersion": 1.2,
+   "position": [
+    0,
+    0
+   ],
+   "parameters": {
+    "rule": {
+     "interval": [
+      {
+       "field": "minutes",
+       "minutesInterval": 15
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "n02",
+   "name": "Probar a mano",
+   "type": "n8n-nodes-base.manualTrigger",
+   "typeVersion": 1,
+   "position": [
+    0,
+    200
+   ],
+   "parameters": {}
+  },
+  {
+   "id": "n03",
+   "name": "Ajustes",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4,
+   "position": [
+    220,
+    100
+   ],
+   "parameters": {
+    "assignments": {
+     "assignments": [
+      {
+       "id": "github_api",
+       "name": "github_api",
+       "value": "https://api.github.com/repos/Gabons007/Hello/contents/datos",
+       "type": "string"
+      },
+      {
+       "id": "graph",
+       "name": "graph",
+       "value": "https://graph.facebook.com/v25.0",
+       "type": "string"
+      },
+      {
+       "id": "instagram_id",
+       "name": "instagram_id",
+       "value": "17841433185966381",
+       "type": "string"
+      },
+      {
+       "id": "facebook_id",
+       "name": "facebook_id",
+       "value": "1513106355230148",
+       "type": "string"
+      },
+      {
+       "id": "hora_publicar",
+       "name": "hora_publicar",
+       "value": "23:00",
+       "type": "string"
+      },
+      {
+       "id": "publicar_ahora",
+       "name": "publicar_ahora",
+       "value": "",
+       "type": "string"
+      }
+     ]
+    },
+    "options": {}
+   }
+  },
+  {
+   "id": "n04",
+   "name": "Lista de GitHub",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    440,
+    100
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $json.github_api }}",
+    "options": {
+     "timeout": 60000
+    }
+   }
+  },
+  {
+   "id": "n05",
+   "name": "Elegir video",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    660,
+    100
+   ],
+   "parameters": {
+    "jsCode": "// Un vídeo cuenta como listo cuando están los 3 archivos: .mp4, _portada.jpg y .txt\nconst a = $('Ajustes').first().json;\nconst manual = $('Probar a mano').isExecuted;\nconst urls = {};\nfor (const i of $input.all()) if (i.json.type === 'file') urls[i.json.name] = i.json.download_url;\nconst ahora = DateTime.now().setZone('Europe/Madrid');\nconst listos = [];\nfor (const nombre of Object.keys(urls)) {\n  const m = nombre.match(/^(Dato_(\\d{8})_.+)\\.mp4$/);\n  if (!m) continue;\n  const base = m[1];\n  if (!urls[base + '_portada.jpg'] || !urls[base + '.txt']) continue;\n  const sale = DateTime.fromFormat(m[2] + ' ' + a.hora_publicar, 'yyyyMMdd HH:mm', { zone: 'Europe/Madrid' });\n  listos.push({ base, sale, video: urls[nombre], portada: urls[base + '_portada.jpg'], txt: urls[base + '.txt'] });\n}\nlistos.sort((x, y) => x.sale.toMillis() - y.sale.toMillis() || x.base.localeCompare(y.base));\nlet v, real = true;\nif (manual) {\n  const pedido = (a.publicar_ahora || '').trim().replace(/\\.mp4$/, '');\n  if (pedido) {\n    v = listos.find(x => x.base === pedido);\n    if (!v) throw new Error('No encuentro listo en GitHub el vídeo \"' + pedido + '\"');\n  } else { v = listos[listos.length - 1]; real = false; }   // prueba: no publica\n} else {\n  // Ya ha llegado su hora y no han pasado 23 h (si el PC estaba apagado, sale al encenderlo)\n  v = listos.filter(x => x.sale <= ahora && ahora < x.sale.plus({ hours: 23 })).pop();\n}\nif (!v) return [];\nreturn [{ json: { base: v.base, sale: v.sale.toISO(), video: v.video, portada: v.portada, txt: v.txt, real } }];"
+   }
+  },
+  {
+   "id": "n06",
+   "name": "Leer descripcion",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    880,
+    100
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $json.txt }}",
+    "options": {
+     "timeout": 60000,
+     "response": {
+      "response": {
+       "responseFormat": "text",
+       "outputPropertyName": "texto"
+      }
+     }
+    }
+   }
+  },
+  {
+   "id": "n07",
+   "name": "Ver Instagram",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1100,
+    100
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $('Ajustes').first().json.graph }}/{{ $('Ajustes').first().json.instagram_id }}?fields=username,media.limit(25){caption,timestamp,permalink}",
+    "options": {
+     "timeout": 60000
+    },
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth"
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "metaGabonsRD0001",
+     "name": "Permiso de Meta (GabonsRD)"
+    }
+   }
+  },
+  {
+   "id": "n08",
+   "name": "Ver Facebook",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    1320,
+    100
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $('Ajustes').first().json.graph }}/{{ $('Ajustes').first().json.facebook_id }}/video_reels?fields=description,updated_time&limit=25",
+    "options": {
+     "timeout": 60000
+    },
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth"
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "metaGabonsRD0001",
+     "name": "Permiso de Meta (GabonsRD)"
+    }
+   }
+  },
+  {
+   "id": "n09",
+   "name": "Decidir",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1540,
+    100
+   ],
+   "parameters": {
+    "jsCode": "// No repetir nunca: mira lo ya publicado en cada red y lo apuntado por este flujo\nconst e = $('Elegir video').first().json;\nconst texto = $('Leer descripcion').first().json.texto.trim();\nif (!texto) throw new Error('La descripción está vacía');\nif (texto.length > 2200) throw new Error('La descripción pasa de 2.200 caracteres: ' + texto.length);\nconst norm = s => (s || '').replace(/\\s+/g, ' ').trim().slice(0, 80).toLowerCase();\nconst ig = $('Ver Instagram').first().json;\nconst fb = $('Ver Facebook').first().json;\nconst enIG = ((ig.media && ig.media.data) || []).some(p => norm(p.caption) === norm(texto));\nconst enFB = (fb.data || []).some(p => norm(p.description) === norm(texto));\nconst mem = $getWorkflowStaticData('global');\nif (mem.base !== e.base) { mem.base = e.base; mem.ig = ''; mem.fb = ''; mem.intentos = 0; }\nmem.errorIG = ''; mem.errorFB = '';\nconst igHecho = enIG || mem.ig === 'publicado';\nconst fbHecho = enFB || mem.fb === 'publicado' || mem.fb === 'enviado';\nlet real = e.real && !(igHecho && fbHecho);\nif (real && mem.intentos >= 4) real = false;\nif (real) mem.intentos = (mem.intentos || 0) + 1;\nreturn [{ json: {\n  base: e.base, hora_prevista: e.sale, cuenta_instagram: ig.username,\n  ya_en_instagram: igHecho, ya_en_facebook: fbHecho, intentos: mem.intentos,\n  resultado: real ? 'Publicando' : (e.real ? 'Nada que hacer' : 'PRUEBA: no se ha publicado nada'),\n  publicar: real, publicar_ig: real && !igHecho, publicar_fb: real && !fbHecho,\n  video: e.video, portada: e.portada, etiqueta_ia: true, descripcion: texto } }];"
+   }
+  },
+  {
+   "id": "n10",
+   "name": "Hay que publicar",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1760,
+    100
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "a",
+       "leftValue": "={{ $json.publicar }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ]
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "n11",
+   "name": "Falta Instagram",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1980,
+    -300
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "a",
+       "leftValue": "={{ $json.publicar_ig }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ]
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "n12",
+   "name": "IG preparar",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2200,
+    -300
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $('Ajustes').first().json.graph }}/{{ $('Ajustes').first().json.instagram_id }}/media",
+    "options": {
+     "timeout": 60000
+    },
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ media_type: 'REELS', video_url: $('Decidir').first().json.video, cover_url: $('Decidir').first().json.portada, caption: $('Decidir').first().json.descripcion, share_to_feed: true, is_ai_generated: true }) }}"
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "metaGabonsRD0001",
+     "name": "Permiso de Meta (GabonsRD)"
+    }
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "n13",
+   "name": "IG esperar",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    2420,
+    -300
+   ],
+   "parameters": {
+    "amount": 30,
+    "unit": "seconds"
+   },
+   "webhookId": "IG-esperar"
+  },
+  {
+   "id": "n14",
+   "name": "IG estado",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2640,
+    -300
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $('Ajustes').first().json.graph }}/{{ $('IG preparar').first().json.id }}?fields=status_code,status",
+    "options": {
+     "timeout": 60000
+    },
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth"
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "metaGabonsRD0001",
+     "name": "Permiso de Meta (GabonsRD)"
+    }
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "n15",
+   "name": "IG revisar",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2860,
+    -300
+   ],
+   "parameters": {
+    "jsCode": "const s = $input.first().json;\nif (s.status_code === 'ERROR' || s.status_code === 'EXPIRED') throw new Error('Instagram rechazó el vídeo: ' + (s.status || s.status_code));\nif (s.status_code !== 'FINISHED' && $runIndex >= 11) throw new Error('Instagram tarda demasiado en procesar el vídeo');\nreturn [{ json: { listo: s.status_code === 'FINISHED' } }];"
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "n16",
+   "name": "IG listo",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    3080,
+    -300
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "a",
+       "leftValue": "={{ $json.listo }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ]
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "n17",
+   "name": "IG publicar",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3300,
+    -300
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $('Ajustes').first().json.graph }}/{{ $('Ajustes').first().json.instagram_id }}/media_publish",
+    "options": {
+     "timeout": 60000
+    },
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ creation_id: $('IG preparar').first().json.id }) }}"
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "metaGabonsRD0001",
+     "name": "Permiso de Meta (GabonsRD)"
+    }
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "n18",
+   "name": "IG apuntar",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3520,
+    -300
+   ],
+   "parameters": {
+    "jsCode": "const mem = $getWorkflowStaticData('global');\nmem.ig = 'publicado'; mem.errorIG = '';\nreturn [{ json: { red: 'Instagram', id: $input.first().json.id } }];"
+   }
+  },
+  {
+   "id": "n19",
+   "name": "IG fallo",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2860,
+    -80
+   ],
+   "parameters": {
+    "jsCode": "const e = $input.first().json.error;\n$getWorkflowStaticData('global').errorIG = (typeof e === 'string' ? e : (e && e.message) || 'error desconocido').slice(0, 400);\nreturn $input.all();"
+   }
+  },
+  {
+   "id": "n20",
+   "name": "Falta Facebook",
+   "type": "n8n-nodes-base.if",
+   "typeVersion": 2.2,
+   "position": [
+    1980,
+    200
+   ],
+   "parameters": {
+    "conditions": {
+     "options": {
+      "caseSensitive": true,
+      "leftValue": "",
+      "typeValidation": "loose",
+      "version": 2
+     },
+     "combinator": "and",
+     "conditions": [
+      {
+       "id": "a",
+       "leftValue": "={{ $json.publicar_fb }}",
+       "rightValue": "",
+       "operator": {
+        "type": "boolean",
+        "operation": "true",
+        "singleValue": true
+       }
+      }
+     ]
+    },
+    "looseTypeValidation": true,
+    "options": {}
+   }
+  },
+  {
+   "id": "n21",
+   "name": "FB empezar",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2200,
+    200
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $('Ajustes').first().json.graph }}/{{ $('Ajustes').first().json.facebook_id }}/video_reels",
+    "options": {
+     "timeout": 60000
+    },
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ upload_phase: 'start' }) }}"
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "metaGabonsRD0001",
+     "name": "Permiso de Meta (GabonsRD)"
+    }
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "n22",
+   "name": "FB enviar video",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2420,
+    200
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $json.upload_url }}",
+    "options": {
+     "timeout": 180000
+    },
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendHeaders": true,
+    "headerParameters": {
+     "parameters": [
+      {
+       "name": "file_url",
+       "value": "={{ $('Decidir').first().json.video }}"
+      }
+     ]
+    }
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "metaGabonsRD0001",
+     "name": "Permiso de Meta (GabonsRD)"
+    }
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "n23",
+   "name": "FB marcar envio",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2640,
+    200
+   ],
+   "parameters": {
+    "jsCode": "// Si se corta justo al publicar, no se reintenta: evita un duplicado\n$getWorkflowStaticData('global').fb = 'enviado';\nreturn $input.all();"
+   }
+  },
+  {
+   "id": "n24",
+   "name": "FB publicar",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    2860,
+    200
+   ],
+   "parameters": {
+    "method": "POST",
+    "url": "={{ $('Ajustes').first().json.graph }}/{{ $('Ajustes').first().json.facebook_id }}/video_reels",
+    "options": {
+     "timeout": 60000
+    },
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "specifyBody": "json",
+    "jsonBody": "={{ JSON.stringify({ upload_phase: 'finish', video_id: $('FB empezar').first().json.video_id, video_state: 'PUBLISHED', description: $('Decidir').first().json.descripcion, is_ai_generated: true }) }}"
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "metaGabonsRD0001",
+     "name": "Permiso de Meta (GabonsRD)"
+    }
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "n25",
+   "name": "FB esperar",
+   "type": "n8n-nodes-base.wait",
+   "typeVersion": 1.1,
+   "position": [
+    3080,
+    200
+   ],
+   "parameters": {
+    "amount": 60,
+    "unit": "seconds"
+   },
+   "webhookId": "FB-esperar"
+  },
+  {
+   "id": "n26",
+   "name": "FB estado",
+   "type": "n8n-nodes-base.httpRequest",
+   "typeVersion": 4.2,
+   "position": [
+    3300,
+    200
+   ],
+   "parameters": {
+    "method": "GET",
+    "url": "={{ $('Ajustes').first().json.graph }}/{{ $('FB empezar').first().json.video_id }}?fields=status",
+    "options": {
+     "timeout": 60000
+    },
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth"
+   },
+   "credentials": {
+    "httpHeaderAuth": {
+     "id": "metaGabonsRD0001",
+     "name": "Permiso de Meta (GabonsRD)"
+    }
+   },
+   "onError": "continueErrorOutput"
+  },
+  {
+   "id": "n27",
+   "name": "FB apuntar",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    3520,
+    200
+   ],
+   "parameters": {
+    "jsCode": "const mem = $getWorkflowStaticData('global');\nconst st = $input.first().json.status || {};\nconst mal = ['uploading_phase', 'processing_phase', 'publishing_phase'].filter(f => st[f] && st[f].status === 'error');\nmem.fb = 'publicado';\nmem.errorFB = mal.length ? 'Facebook dio error después de enviarlo: ' + JSON.stringify(st) : '';\nreturn [{ json: { red: 'Facebook', id: $('FB empezar').first().json.video_id, estado: st } }];"
+   }
+  },
+  {
+   "id": "n28",
+   "name": "FB fallo",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    2860,
+    420
+   ],
+   "parameters": {
+    "jsCode": "const e = $input.first().json.error;\n$getWorkflowStaticData('global').errorFB = (typeof e === 'string' ? e : (e && e.message) || 'error desconocido').slice(0, 400);\nreturn $input.all();"
+   }
+  },
+  {
+   "id": "n29",
+   "name": "Resumen",
+   "type": "n8n-nodes-base.code",
+   "typeVersion": 2,
+   "position": [
+    1980,
+    620
+   ],
+   "parameters": {
+    "jsCode": "// Si algo ha fallado, la ejecución sale en rojo con el motivo\nconst mem = $getWorkflowStaticData('global');\nconst errores = [mem.errorIG && 'INSTAGRAM: ' + mem.errorIG, mem.errorFB && 'FACEBOOK: ' + mem.errorFB].filter(Boolean);\nif (errores.length) throw new Error(errores.join(' | ').slice(0, 900));\nreturn [{ json: { resultado: 'Publicado', video: mem.base, instagram: mem.ig || 'ya estaba', facebook: mem.fb || 'ya estaba' } }];"
+   }
+  }
+ ],
+ "connections": {
+  "Cada 15 minutos": {
+   "main": [
+    [
+     {
+      "node": "Ajustes",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Probar a mano": {
+   "main": [
+    [
+     {
+      "node": "Ajustes",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ajustes": {
+   "main": [
+    [
+     {
+      "node": "Lista de GitHub",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Lista de GitHub": {
+   "main": [
+    [
+     {
+      "node": "Elegir video",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Elegir video": {
+   "main": [
+    [
+     {
+      "node": "Leer descripcion",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Leer descripcion": {
+   "main": [
+    [
+     {
+      "node": "Ver Instagram",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ver Instagram": {
+   "main": [
+    [
+     {
+      "node": "Ver Facebook",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ver Facebook": {
+   "main": [
+    [
+     {
+      "node": "Decidir",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Decidir": {
+   "main": [
+    [
+     {
+      "node": "Hay que publicar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Hay que publicar": {
+   "main": [
+    [
+     {
+      "node": "Falta Instagram",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Falta Facebook",
+      "type": "main",
+      "index": 0
+     },
+     {
+      "node": "Resumen",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Falta Instagram": {
+   "main": [
+    [
+     {
+      "node": "IG preparar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "IG preparar": {
+   "main": [
+    [
+     {
+      "node": "IG esperar",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "IG fallo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "IG esperar": {
+   "main": [
+    [
+     {
+      "node": "IG estado",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "IG estado": {
+   "main": [
+    [
+     {
+      "node": "IG revisar",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "IG fallo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "IG revisar": {
+   "main": [
+    [
+     {
+      "node": "IG listo",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "IG fallo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "IG listo": {
+   "main": [
+    [
+     {
+      "node": "IG publicar",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "IG esperar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "IG publicar": {
+   "main": [
+    [
+     {
+      "node": "IG apuntar",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "IG fallo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Falta Facebook": {
+   "main": [
+    [
+     {
+      "node": "FB empezar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "FB empezar": {
+   "main": [
+    [
+     {
+      "node": "FB enviar video",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "FB fallo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "FB enviar video": {
+   "main": [
+    [
+     {
+      "node": "FB marcar envio",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "FB fallo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "FB marcar envio": {
+   "main": [
+    [
+     {
+      "node": "FB publicar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "FB publicar": {
+   "main": [
+    [
+     {
+      "node": "FB esperar",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "FB fallo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "FB esperar": {
+   "main": [
+    [
+     {
+      "node": "FB estado",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "FB estado": {
+   "main": [
+    [
+     {
+      "node": "FB apuntar",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "FB fallo",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "active": false,
+ "settings": {
+  "executionOrder": "v1",
+  "timezone": "Europe/Madrid",
+  "executionTimeout": 840,
+  "saveManualExecutions": true
+ },
+ "pinData": {}
+}

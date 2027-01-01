@@ -1,0 +1,11 @@
+[
+ {
+  "id": "metaGabonsRD0001",
+  "name": "Permiso de Meta (GabonsRD)",
+  "type": "httpHeaderAuth",
+  "data": {
+   "name": "Authorization",
+   "value": "OAuth PEGA_AQUI_TU_CLAVE"
+  }
+ }
+]
