@@ -4,7 +4,7 @@ Un vídeo al día. Cada tema es una pregunta "¿por qué...?" o "¿cómo...?" qu
 Las ideas de "Por hacer" NO están verificadas: antes del guion hay que abrir dos fuentes independientes y anotarlas.
 
 ## Hechos
-- 2027-01-02 · Por qué se muere la abeja cuando te pica (3D) · UNSW/PNAS, UC ANR (Eric Mussen), PBS
+- 2027-01-01 · Por qué se muere la abeja cuando te pica (3D) · UNSW/PNAS, UC ANR (Eric Mussen), PBS
 
 ## Por hacer
 - Cómo cambian de color los camaleones (lo propuso el usuario)
