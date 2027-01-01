@@ -55,5 +55,11 @@ async function portada(o, a) {
     s.save(); s.beginPath(); s.arc(240, y + 420, 24, 0, 7); s.clip(); s.drawImage(a, 216, y + 396, 48, 48); s.restore();
     s.drawImage(p, 440, y + 16, 1210, 448);
   }
+  { // cabecera de YouTube: 2560x1440; en móvil y PC solo se ve la franja central (1546x423 seguro)
+    const k = createCanvas(2560, 1440), c = k.getContext('2d'), a = O.A.a, o = O.A.p; c.fillStyle = o.fondo; c.fillRect(0, 0, 2560, 1440);
+    const g = c.createRadialGradient(1760, 720, 300, 1760, 720, 1000); g.addColorStop(0, hex(a.i2, 0.42)); g.addColorStop(1, hex(a.i2, 0)); c.fillStyle = g; c.fillRect(0, 0, 2560, 1440);
+    iris(c, 1760, 720, 400, a); c.textBaseline = 'alphabetic'; c.textAlign = 'left';
+    [['EL MUNDO ES', o.c1, 640], ['MÁS RARO DE', o.c1, 770], ['LO QUE CREES', o.c2, 900]].forEach(([t, f, y]) => { c.font = '116px Anton'; c.fillStyle = f; c.fillText(t, 540, y); });
+    fs.writeFileSync(OUTD + '/GabonsRD_cabecera_youtube.png', k.toBuffer('image/png')); }
   fs.writeFileSync(OUTD + '/GabonsRD_opciones.png', S.toBuffer('image/png'));
 })();
