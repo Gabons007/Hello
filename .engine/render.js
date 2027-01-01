@@ -123,7 +123,7 @@ for (let f = F0; f < F1; f++) {
 
   // short cross-fade in from black at each cut
   const since = t - shot.a;
-  if (since < 0.14) {
+  if (since < 0.14 && !shot.corte) {
     ctx.fillStyle = `rgba(12,6,26,${(1 - since / 0.14) * 0.55})`;
     ctx.fillRect(0, 0, W, H);
   }

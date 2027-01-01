@@ -1,0 +1,15 @@
+'use strict';
+const { createCanvas, GlobalFonts } = require('@napi-rs/canvas'); const fs = require('fs');
+GlobalFonts.registerFromPath('/usr/share/fonts/truetype/google-fonts/Poppins-Bold.ttf', 'Poppins');
+const P = require('./props.js'), B = require('./props_abeja.js'), A = require('./art.js');
+const c = createCanvas(1080, 1920), ctx = c.getContext('2d'); ctx.scale(1.5, 1.5);
+B.fondo(ctx, 720, 1280, 'rojo'); B.rayos(ctx, 300, 900, 1, 'rgba(255,220,140,0.2)');
+B.cara(ctx, 250, 930, 4.9, { px: 0.9, py: 0.1, sudor: 4, t: 0.4, hin: 0.6 });
+B.cuerda(ctx, 330, 984, 440, 950, 6, 15, 1); B.aguijon(ctx, 292, 986, 0.36, Math.PI / 2, { n: 5 });
+B.abeja(ctx, { x: 432, y: 952, s: 1.1, rot: -0.2, t: 1, roto: true, cara: 'susto' });
+const g = ctx.createLinearGradient(0, 300, 0, 1100); g.addColorStop(0, 'rgba(12,6,26,0.55)'); g.addColorStop(0.55, 'rgba(12,6,26,0.45)'); g.addColorStop(0.8, 'rgba(12,6,26,0.05)'); ctx.fillStyle = g; ctx.fillRect(0, 0, 720, 1280);
+P.labelChip(ctx, 'DATO REAL', 360, 430, { size: 30, bg: 'rgba(109,51,214,0.97)', border: 'rgba(205,180,255,0.9)' });
+ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.font = '700 88px Poppins';
+['SE ARRANCA', 'LAS TRIPAS'].forEach((l, i) => { ctx.lineWidth = 24; ctx.strokeStyle = A.OUT; ctx.strokeText(l, 360, 528 + i * 92); ctx.fillStyle = i ? '#ffd84d' : '#fff'; ctx.fillText(l, 360, 528 + i * 92); });
+P.labelChip(ctx, 'LA ABEJA, CUANDO TE PICA', 360, 718, { size: 30, bg: 'rgba(255,216,77,0.97)', fg: '#1c1030' });
+fs.writeFileSync(process.argv[2], c.toBuffer('image/jpeg', 92));
