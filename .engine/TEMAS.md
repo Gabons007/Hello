@@ -1,3 +1,11 @@
+> TODO EN 3D (orden del usuario, 02/01/2027): "hagas el resto de videos de ahora en adelante en 3D,
+> como el de la abeja con blender". Ya NO se montan vídeos en 2D, aunque la tarea diga "montaje en 2D".
+> El camaleón (02/01/2027) ya tiene voz generada y se está renderizando en 3D en el PC del usuario:
+> NO generes otra voz ni montes una versión 2D. Si aún no está datos/Dato_20270102_camaleon_3D.mp4,
+> avisa al usuario de que falta terminar el render (G:\Videos3D\camaleon) y para.
+> Si a otro tema no se le puede hacer el 3D en ese momento (el render necesita el PC del usuario),
+> no gastes créditos ni improvises en 2D: avisa y pregunta.
+
 > OBLIGATORIO desde el 02/01/2027: junto al .mp4, la _portada.jpg y el .txt, deja también
 > `datos/Dato_AAAAMMDD_tema.yt`: UNA línea con el título para YouTube Shorts, máximo 100
 > caracteres contando emoji y etiquetas (ejemplo: datos/Dato_20270101_abeja_3D.yt).
