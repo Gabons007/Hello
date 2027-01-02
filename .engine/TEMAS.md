@@ -1,8 +1,6 @@
 > TODO EN 3D (orden del usuario, 02/01/2027): "hagas el resto de videos de ahora en adelante en 3D,
 > como el de la abeja con blender". Ya NO se montan vídeos en 2D, aunque la tarea diga "montaje en 2D".
-> El camaleón (02/01/2027) ya tiene voz generada y se está renderizando en 3D en el PC del usuario:
-> NO generes otra voz ni montes una versión 2D. Si aún no está datos/Dato_20270102_camaleon_3D.mp4,
-> avisa al usuario de que falta terminar el render (G:\Videos3D\camaleon) y para.
+> El camaleón (02/01/2027) ya está hecho en 3D: solo falta el visto bueno del usuario. Motor: .engine/motor3d/camaleon.
 > Si a otro tema no se le puede hacer el 3D en ese momento (el render necesita el PC del usuario),
 > no gastes créditos ni improvises en 2D: avisa y pregunta.
 
@@ -28,9 +26,9 @@ Cómo usarlo cada día:
 
 ## Hechos
 - 2027-01-01 · Por qué se muere la abeja cuando te pica (3D) · UNSW/PNAS, UC ANR (Eric Mussen), PBS
+- 2027-01-02 · Cómo cambia de color el camaleón (3D) · Nature Communications 2015 (Univ. de Ginebra), CORDIS
 
 ## Por hacer (mismo orden que el documento)
-- 2027-01-02 · Cómo cambia de color el camaleón
 - 2027-01-03 · Por qué se arrugan los dedos en el agua
 - 2027-01-04 · Cuánto calienta un rayo
 - 2027-01-05 · Los tres corazones del pulpo
